@@ -40,6 +40,10 @@ KernelFacadeFurniture :: [].{
 	## `templates.continuation.footer.end[0].inlines[0]`.
 	Error : [
 		ArithmeticOverflow,
+
+		## The letter spacing of furniture text makes the advance of a
+		## character negative.
+		LetterSpacing(Str),
 		PageLabels(Document.NavigationError),
 		PageLabelText({ error : KernelPageLabels.Error, page : U64, path : Str }),
 		ScopeInvalid({ group : U64, reason : Str }),
@@ -136,7 +140,7 @@ KernelFacadeFurniture :: [].{
 
 	## The pre-flow template facts. `flow` is the page-layout geometry;
 	## nothing else here may influence pagination.
-	Static :: { scope_flows : List(KernelFacadePages.FlowScope), scope_templates : List({ opening : U64, continuation : U64, label : Str }), template_regions : List(Semantics.IndexRange), drawings : List(Drawing), flow : KernelFacadePages.FlowTemplate, frame : FrameFacts, images : List(Image.Source), items : List(Item), labels : List(Document.PageLabelRange), regions : List(Region), style : Theme.TextStyle, texts : List(TextTemplate) }.{
+	Static :: { scope_flows : List(KernelFacadePages.FlowScope), scope_templates : List({ opening : U64, continuation : U64, label : Str }), template_regions : List(Semantics.IndexRange), drawings : List(Drawing), flow : KernelFacadePages.FlowTemplate, frame : FrameFacts, images : List(Image.Source), items : List(Item), labels : List(Document.PageLabelRange), regions : List(Region), spacing_path : Str, style : Theme.TextStyle, texts : List(TextTemplate) }.{
 		build : Document.NormalizedAuthoring, Theme, Layout.Size -> Try(Static, Error)
 		build = |authoring, theme, page_size| build_static(authoring, theme, page_size, KernelDrawingGroups.default_depth)
 
@@ -357,7 +361,7 @@ build_static = |authoring, theme, page_size, max_drawing_group_depth| {
 		}
 		$plan_id = $plan_id + 1
 	}
-	Ok(KernelFacadeFurniture.Static.{ scope_flows: $flows, scope_templates: $choices, template_regions: $spans, labels: base.labels, flow: $first_flow, frame: base.frame, style: base.style, drawings: $drawings, images: $images, items: $items, regions: $regions, texts: $texts })
+	Ok(KernelFacadeFurniture.Static.{ scope_flows: $flows, scope_templates: $choices, template_regions: $spans, labels: base.labels, flow: $first_flow, frame: base.frame, spacing_path: base.spacing_path, style: base.style, drawings: $drawings, images: $images, items: $items, regions: $regions, texts: $texts })
 }
 
 check_scopes : Document.NormalizedAuthoring -> Try({}, KernelFacadeFurniture.Error)
@@ -476,6 +480,10 @@ build_static_basic = |authoring, theme, page_size, paths, max_drawing_group_dept
 			items: $state.items,
 			labels: authoring.page_labels,
 			regions: $state.regions,
+			spacing_path: match theme.furniture {
+				BodyStyle => "theme.body.letter_spacing"
+				Own(_) => "theme.furniture.letter_spacing"
+			},
 			style,
 			texts: $state.texts,
 		},
@@ -986,7 +994,9 @@ resolve_plan = |static, label_plan, scope_pages, selection, language, source_bas
 		}
 		PolicyFaces(policy) => shape_under_policy(policy, unique, static, input_sources, $pending, language, limits)?
 	}
-	{ batch: shaped_batch, extra_fonts, run_sources, source_runs } = shaped
+	{ batch: unspaced_batch, extra_fonts, run_sources, source_runs } = shaped
+	run_style = { color: static.style.color, leading: static.style.leading, letter_spacing: static.style.letter_spacing, segment: 0 }
+	shaped_batch = if (static.style.letter_spacing.raw() == 0) unspaced_batch else KernelFacadeShape.space_runs(unspaced_batch, List.repeat(run_style, unspaced_batch.store.runs.len()), |_| True) ? |_| LetterSpacing(static.spacing_path)
 
 	## The batch identifies a request by an occurrence ordinal; a furniture
 	## run's Unicode is its artifact source. The runs are rewritten in place
@@ -1223,9 +1233,11 @@ measure_region = |static, store, source_runs, input_sources, pending, cursor, re
 				runs = pending_runs(source_runs, input_sources, entry.input)
 				var $total = 0
 				var $free_field = NoField
+				var $rest = entry.segments.len()
 				for segment in entry.segments {
+					$rest = $rest - 1
 					covered_runs = overlapping_runs(store.runs, runs, segment.scalars)
-					segment_width = runs_width(store, covered_runs, segment.scalars)
+					segment_width = visible_width(runs_width(store, covered_runs, segment.scalars), segment, $rest, static.style)
 					match segment.box {
 						Free => {
 							$total = checked_add($total, segment_width)?
@@ -1376,9 +1388,11 @@ place_region = |static, store, source_runs, input_sources, pending, cursor, regi
 				runs = pending_runs(source_runs, input_sources, entry.input)
 				baseline = checked_sub(top_y, size)?
 				var $pen = x
+				var $rest = entry.segments.len()
 				for segment in entry.segments {
+					$rest = $rest - 1
 					covered_runs = overlapping_runs(store.runs, runs, segment.scalars)
-					segment_width = runs_width(store, covered_runs, segment.scalars)
+					segment_width = visible_width(runs_width(store, covered_runs, segment.scalars), segment, $rest, static.style)
 					origin_x = match segment.box {
 						Free => $pen
 						Box({ align, path: _, width: reserved }) => checked_add(
@@ -1409,7 +1423,7 @@ place_region = |static, store, source_runs, input_sources, pending, cursor, regi
 						}
 						$run_index = $run_index + 1
 					}
-					if $piece_x != origin_x + segment_width {
+					if $piece_x != origin_x + runs_width(store, covered_runs, segment.scalars) {
 						return Err(ArithmeticOverflow)
 					}
 					advance = match segment.box {
@@ -1493,6 +1507,17 @@ first_run_ending_after = |runs, start, end, scalar| {
 		}
 	}
 	$low
+}
+
+## A line and a reserved width end at their last character, so the letter
+## spacing after it does not count there.
+visible_width : U64, Segment, U64, Theme.TextStyle -> U64
+visible_width = |width, segment, rest, style| {
+	at_end = match segment.box {
+		Box(_) => True
+		Free => rest == 0
+	}
+	if (at_end and segment.scalars.length() > 0) (width.to_i64_wrap() - style.letter_spacing.raw()).to_u64_wrap() else width
 }
 
 ## The advance width of a scalar segment across its overlapping runs.

@@ -140,6 +140,7 @@ kernel_facade_fragments_error = |error| match error {
 
 kernel_facade_furniture_error : KernelFacadeFurniture.Error -> KernelFacadeFailure.Failure
 kernel_facade_furniture_error = |error| match error {
+	LetterSpacing(_) => leaf({ category: Invariant, feature: "letter_spacing", path: "LetterSpacing", inspected: Str.inspect(error) })
 	ArithmeticOverflow => leaf({ category: Invariant, feature: "arithmetic_overflow", path: "ArithmeticOverflow", inspected: Str.inspect(error) })
 	PageLabels(cause) => context({ feature: "page_labels", path: "PageLabels", cause: document_navigation_error(cause) })
 	PageLabelText({ error: cause, .. }) => leaf({ category: kernel_page_labels_error(cause).category, feature: "page_label_text", path: "PageLabelText", inspected: Str.inspect(error) })
@@ -358,6 +359,7 @@ kernel_facade_shape_error = |error| match error {
 	InternationalThaiSource(_) => leaf({ category: UnsupportedText, feature: "international_thai_source", path: "InternationalThaiSource", inspected: Str.inspect(error) })
 	InternationalSurface => leaf({ category: UnsupportedText, feature: "international_surface", path: "InternationalSurface", inspected: Str.inspect(error) })
 	InvalidOccurrence(_) => leaf({ category: Invariant, feature: "invalid_occurrence", path: "InvalidOccurrence", inspected: Str.inspect(error) })
+	LetterSpacing(_) => leaf({ category: Invariant, feature: "letter_spacing", path: "LetterSpacing", inspected: Str.inspect(error) })
 	LanguageMismatch(_) => leaf({ category: Invariant, feature: "language_mismatch", path: "LanguageMismatch", inspected: Str.inspect(error) })
 	LatinShaping(_) => leaf({ category: Invariant, feature: "latin_shaping", path: "LatinShaping", inspected: Str.inspect(error) })
 	LimitExceeded(_) => leaf({ category: Budget, feature: "limit_exceeded", path: "LimitExceeded", inspected: Str.inspect(error) })

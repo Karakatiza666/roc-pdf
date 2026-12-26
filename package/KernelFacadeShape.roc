@@ -33,6 +33,10 @@ KernelFacadeShape :: [].{
 
 		LanguageMismatch({ occurrence : U64 }),
 		LatinShaping({ block : U64, reason : KernelLatinShape.Error }),
+
+		## The letter spacing at this theme path makes the advance of a
+		## character negative.
+		LetterSpacing(Str),
 		LimitExceeded({ attempted : U64, dimension : Dimension, limit : U64 }),
 		OccurrenceCoverage({ actual : U64, expected : U64 }),
 		PolicyInvalid(Font.PolicyError),
@@ -112,7 +116,7 @@ KernelFacadeShape :: [].{
 	## Segment occurrence identity is the first semantic leaf occurrence of
 	## the explicit-break segment. Interned source identity is reusable data,
 	## never a mandatory line boundary. Face expansion preserves this fact.
-	RunStyle : { color : Color.SourceValue, leading : Layout.Unit, segment : U64 }
+	RunStyle : { color : Color.SourceValue, leading : Layout.Unit, letter_spacing : Layout.Unit, segment : U64 }
 
 	## Where each physical run's occurrence begins inside its interned source.
 	## Shaped and line-layout ranges are source coordinates; the final text
@@ -174,10 +178,19 @@ KernelFacadeShape :: [].{
 				style = Theme.body_style(theme)
 				parent = list_at(authoring.inlines, index).parent
 				color = header_cell_color(authoring, block, theme, scoped_text_color(authoring, scopes, block, theme, style.color))
-				{ ..style, color: inline_color(authoring, scopes, block, parent, theme, color), size: inline_size(authoring.inlines, parent, theme, style.size) }
+				{ ..style, color: inline_color(authoring, scopes, block, parent, theme, color), letter_spacing: inline_spacing(authoring.inlines, parent, theme, style.letter_spacing), size: inline_size(authoring.inlines, parent, theme, style.size) }
 			}
 		}
 	}
+
+	## Add each run's letter spacing to its glyphs and its advance. `fresh`
+	## tells whether a run still needs it: a reused run has it already.
+	space_runs : KernelShape.Batch, List(RunStyle), (U64 -> Bool) -> Try(KernelShape.Batch, [NegativeAdvance(U64)])
+	space_runs = |batch, styles, fresh| space_batch(batch, styles, fresh)
+
+	## The theme field that gives a leaf its letter spacing.
+	spacing_path : Document.NormalizedAuthoring, U64, [AtInline(U64), NoInline], [Body, GeneratedLabel], Theme -> Str
+	spacing_path = |authoring, block, inline, role, theme| leaf_spacing_path(authoring, block, inline, role, theme)
 
 	leaf_candidate : Document.NormalizedAuthoring, U64, [AtInline(U64), NoInline], [Body, GeneratedLabel], StyledFaces, Theme -> U64
 	leaf_candidate = |authoring, block, inline, role, styled, theme| {
@@ -271,19 +284,19 @@ KernelFacadeShape :: [].{
 		}
 
 		build : Document.NormalizedAuthoring, List(KernelFacadeSemantics.BlockOwnership), KernelFacadeSemantics.FlowTextFacts, List(KernelFacadeSources.Source), KernelFont.Inspection, Theme, Limits -> Try(Plan, Error)
-		build = |authoring, owners, store, sources, font, theme, limits| build_plan(authoring, owners, store, sources, font, theme, limits)
+		build = |authoring, owners, store, sources, font, theme, limits| space_plan(build_plan(authoring, owners, store, sources, font, theme, limits)?, authoring, theme)
 
 		## The ordered multi-face arm: policy resolution, once-per-unique-source
 		## coverage planning, physical-run splitting, and selected shaping. The
 		## single-face `build` path above is untouched by this entry point.
 		build_ordered : Document.NormalizedAuthoring, List(KernelFacadeSemantics.BlockOwnership), KernelFacadeSemantics.FlowTextFacts, List(KernelFacadeSources.Source), { policy : Font.PolicyId, registry : Font.Registry }, Theme, Limits -> Try(Plan, Error)
-		build_ordered = |authoring, owners, store, sources, ordered, theme, limits| build_ordered_plan(authoring, owners, store, sources, ordered, theme, limits)
+		build_ordered = |authoring, owners, store, sources, ordered, theme, limits| space_plan(build_ordered_plan(authoring, owners, store, sources, ordered, theme, limits)?, authoring, theme)
 
 		## The style-face arm with inline role faces: each text run shapes in
 		## the face of its innermost role with a face, or in the body face,
 		## and only the faces some run uses become output fonts, body first.
 		build_styled : Document.NormalizedAuthoring, List(KernelFacadeSemantics.BlockOwnership), KernelFacadeSemantics.FlowTextFacts, List(KernelFacadeSources.Source), StyledFaces, Theme, Limits -> Try(Plan, Error)
-		build_styled = |authoring, owners, store, sources, styled, theme, limits| build_styled_plan(authoring, owners, store, sources, styled, theme, limits)
+		build_styled = |authoring, owners, store, sources, styled, theme, limits| space_plan(build_styled_plan(authoring, owners, store, sources, styled, theme, limits)?, authoring, theme)
 
 		block_runs : Plan -> List(BlockRuns)
 		block_runs = |plan| plan.block_runs
@@ -1019,7 +1032,7 @@ prepare_whole_plan = |authoring, owners, store, sources, theme, face_check, scop
 						}
 						run = logical_run_single(Text.RunId.from_index($request_index))
 						$requests = $requests.append({ occurrence: occurrence_id, size: label_style.size, source: source_id })
-						$styles = $styles.append({ color: scoped_text_color(authoring, scopes, $block_index, theme, label_style.color), leading: label_style.leading, segment: occurrence_id.index() })
+						$styles = $styles.append({ color: scoped_text_color(authoring, scopes, $block_index, theme, label_style.color), leading: label_style.leading, letter_spacing: label_style.letter_spacing, segment: occurrence_id.index() })
 						$request_index = $request_index + 1
 						Label(run)
 					}
@@ -1044,7 +1057,7 @@ prepare_whole_plan = |authoring, owners, store, sources, theme, face_check, scop
 				}
 				body_run = logical_run_single(Text.RunId.from_index($request_index))
 				$requests = $requests.append({ occurrence: body, size: body_style.size, source: source_id })
-				$styles = $styles.append({ color: body_style.color, leading: body_style.leading, segment: body.index() })
+				$styles = $styles.append({ color: body_style.color, leading: body_style.leading, letter_spacing: body_style.letter_spacing, segment: body.index() })
 				$request_index = $request_index + 1
 				$block_runs = match $block_runs.set($block_index, TextBlock({ body: body_run, label: label_run, level })) {
 					Err(OutOfBounds) => {
@@ -1186,7 +1199,7 @@ source_request_facts = |at, body| {
 	Ok({
 		range: { clusters, language: located.value.language, origin: { byte: range.utf8_bytes.start(), scalar: start } },
 		request: { occurrence: body, size: style.size, source: located.source },
-		style: { color: style.color, leading: style.leading, segment: body.index() },
+		style: { color: style.color, leading: style.leading, letter_spacing: style.letter_spacing, segment: body.index() },
 	})
 }
 
@@ -1243,13 +1256,13 @@ append_plain_requests = |ranges, requests, styles, at, body, label| {
 				return Err(GeneratedLabelEvidenceInvalid({ block: at.block, occurrence: occurrence_id.index() }))
 			}
 			$requests = $requests.append({ occurrence: occurrence_id, size: label_style.size, source: occurrence.source })
-			$styles = $styles.append({ color: scoped_text_color(at.authoring, at.scopes, at.block, at.theme, label_style.color), leading: label_style.leading, segment: occurrence_id.index() })
+			$styles = $styles.append({ color: scoped_text_color(at.authoring, at.scopes, at.block, at.theme, label_style.color), leading: label_style.leading, letter_spacing: label_style.letter_spacing, segment: occurrence_id.index() })
 			$ranges = $ranges.append(whole_source_range(at.sources, occurrence.source, at.language))
 		}
 	}
 	occurrence = whole_occurrence(at, body)?
 	$requests = $requests.append({ occurrence: body, size: body_style.size, source: occurrence.source })
-	$styles = $styles.append({ color: body_style.color, leading: body_style.leading, segment: body.index() })
+	$styles = $styles.append({ color: body_style.color, leading: body_style.leading, letter_spacing: body_style.letter_spacing, segment: body.index() })
 	$ranges = $ranges.append(whole_source_range(at.sources, occurrence.source, at.language))
 	Ok({ ranges: $ranges, requests: $requests, styles: $styles })
 }
@@ -1271,7 +1284,7 @@ append_label_request = |ranges, requests, styles, at, label| match label {
 		Ok({
 			ranges: ranges.append(whole_source_range(at.sources, occurrence.source, at.language)),
 			requests: requests.append({ occurrence: occurrence_id, size: label_style.size, source: occurrence.source }),
-			styles: styles.append({ color: scoped_text_color(at.authoring, at.scopes, at.block, at.theme, label_style.color), leading: label_style.leading, segment: occurrence_id.index() }),
+			styles: styles.append({ color: scoped_text_color(at.authoring, at.scopes, at.block, at.theme, label_style.color), leading: label_style.leading, letter_spacing: label_style.letter_spacing, segment: occurrence_id.index() }),
 		})
 	}
 }
@@ -1368,7 +1381,7 @@ append_rich_requests = |ranges, requests, styles, at, occurrences, rich| {
 				cluster_end = cluster_at(analysis.graphemes, cluster_start, scalar_end, at.block, $inline)?
 				$cluster = cluster_end
 				$requests = $requests.append({ occurrence: Semantics.OccurrenceId.from_index(occurrence_index), size: inline_size(at.authoring.inlines, record.parent, at.theme, body.size), source: located.id })
-				$styles = $styles.append({ color: inline_color(at.authoring, at.scopes, at.block, record.parent, at.theme, paragraph_color), leading: body.leading, segment: $segment })
+				$styles = $styles.append({ color: inline_color(at.authoring, at.scopes, at.block, record.parent, at.theme, paragraph_color), leading: body.leading, letter_spacing: inline_spacing(at.authoring.inlines, record.parent, at.theme, body.letter_spacing), segment: $segment })
 				$ranges = $ranges.append({
 					clusters: Semantics.IndexRange.from_start_and_length({ start: cluster_start, length: cluster_end - cluster_start }),
 					language: occurrence.language,
@@ -1664,6 +1677,139 @@ inline_size = |inlines, parent, theme, size| {
 	size
 }
 
+## A text leaf's letter spacing: that of the innermost inline role with its
+## own, or of the paragraph.
+inline_spacing : List(Document.NormalizedInline), U64, Theme, Layout.Unit -> Layout.Unit
+inline_spacing = |inlines, parent, theme, spacing| match spacing_role(inlines, parent, theme) {
+	SpacingRole({ value, .. }) => value
+	NoSpacingRole => spacing
+}
+
+spacing_role : List(Document.NormalizedInline), U64, Theme -> [NoSpacingRole, SpacingRole({ name : Str, value : Layout.Unit })]
+spacing_role = |inlines, parent, theme| {
+	var $cursor = parent
+	while $cursor != 0 {
+		record = list_at(inlines, $cursor - 1)
+		(name, spacing) = match record.kind {
+			Code => ("code", Theme.inline_spacing(theme, Code))
+			Emphasis => ("emphasis", Theme.inline_spacing(theme, Emphasis))
+			Quote => ("quote", Theme.inline_spacing(theme, Quote))
+			Strong => ("strong", Theme.inline_spacing(theme, Strong))
+			_ => ("", Inherited)
+		}
+		match spacing {
+			Own(value) => return SpacingRole({ name, value })
+			Inherited => {}
+		}
+		$cursor = record.parent
+	}
+	NoSpacingRole
+}
+
+leaf_spacing_path : Document.NormalizedAuthoring, U64, [AtInline(U64), NoInline], [Body, GeneratedLabel], Theme -> Str
+leaf_spacing_path = |authoring, block, inline, role, theme| {
+	style = match (role, inline) {
+		(GeneratedLabel, _) => "body"
+		(Body, AtInline(index)) => match spacing_role(authoring.inlines, list_at(authoring.inlines, index).parent, theme) {
+			SpacingRole({ name, .. }) => "inline.${name}"
+			NoSpacingRole => "body"
+		}
+		(Body, NoInline) => match list_at(authoring.blocks, block).kind {
+			Title => "title"
+			Heading(level) | DestinationHeading({ level, name: _ }) => {
+				headings = theme.headings
+				(own, name) = match heading_level(level) {
+					H1 => (headings.h1, "h1")
+					H2 => (headings.h2, "h2")
+					H3 => (headings.h3, "h3")
+					H4 => (headings.h4, "h4")
+					H5 => (headings.h5, "h5")
+					H6 => (headings.h6, "h6")
+				}
+				# Font selection gives each level its own style, so compare the spacing.
+				match own {
+					Own(level_style) if level_style.letter_spacing != headings.all.letter_spacing => "headings.${name}"
+					_ => "headings.all"
+				}
+			}
+			_ => "body"
+		}
+	}
+	"theme.${style}.letter_spacing"
+}
+
+## Letter spacing (ISO 32000-2, 9.3.2) becomes part of each glyph's advance,
+## so line breaks, widths, and paint all read one value. The shapers give one
+## glyph for each character group, and a ligature stays one group.
+## A batch without spacing is returned as is.
+space_batch : KernelShape.Batch, List(KernelFacadeShape.RunStyle), (U64 -> Bool) -> Try(KernelShape.Batch, [NegativeAdvance(U64)])
+space_batch = |batch, styles, fresh| {
+	if !styles.any(|style| style.letter_spacing.raw() != 0) {
+		return Ok(batch)
+	}
+	store = batch.store
+	var $glyphs = store.glyphs
+	var $advances = batch.advances
+	var $run = 0
+	while $run < styles.len() {
+		spacing = list_at(styles, $run).letter_spacing.raw()
+		if spacing != 0 and fresh($run) {
+			range = list_at(store.runs, $run).glyphs
+			var $total = 0
+			var $glyph = range.start()
+			while $glyph < range.start() + range.length() {
+				record = list_at($glyphs, $glyph)
+				advance = record.advance_x.raw().plus_saturated(spacing)
+				if advance < 0 {
+					return Err(NegativeAdvance($run))
+				}
+				$glyphs = list_set($glyphs, $glyph, { ..record, advance_x: Layout.Unit.from_raw(advance) })
+				$total = $total.plus_saturated(advance)
+				$glyph = $glyph + 1
+			}
+			$advances = list_set($advances, $run, Layout.Unit.from_raw($total))
+		}
+		$run = $run + 1
+	}
+	Ok({ ..batch, advances: $advances, store: { ..store, glyphs: $glyphs } })
+}
+
+space_plan : KernelFacadeShape.Plan, Document.NormalizedAuthoring, Theme -> Try(KernelFacadeShape.Plan, KernelFacadeShape.Error)
+space_plan = |plan, authoring, theme| match space_batch(plan.shape, plan.styles, |_| True) {
+	Ok(shape) => Ok({ ..plan, shape })
+	Err(NegativeAdvance(run)) => Err(LetterSpacing(run_spacing_path(plan, authoring, theme, run)))
+}
+
+## Find the block and inline of a run. Only a rejection reaches this.
+run_spacing_path : KernelFacadeShape.Plan, Document.NormalizedAuthoring, Theme, U64 -> Str
+run_spacing_path = |plan, authoring, theme, run| {
+	inside = |logical| run >= logical.physical.start() and run < logical.physical.start() + logical.physical.length()
+	var $block = 0
+	while $block < plan.block_runs.len() {
+		match list_at(plan.block_runs, $block) {
+			TextBlock({ body, label, level: _ }) => {
+				match label {
+					Label(logical) if inside(logical) => return leaf_spacing_path(authoring, $block, NoInline, GeneratedLabel, theme)
+					_ => {}
+				}
+				if inside(body) {
+					inline = match list_at(authoring.blocks, $block).kind {
+						RichParagraph(paragraph) => {
+							leaf = list_at(plan.requests, run).occurrence.index() - list_at(plan.requests, body.physical.start()).occurrence.index()
+							leaf_inline(authoring, list_at(authoring.rich_paragraphs, paragraph), leaf)
+						}
+						_ => NoInline
+					}
+					return leaf_spacing_path(authoring, $block, inline, Body, theme)
+				}
+			}
+			_ => {}
+		}
+		$block = $block + 1
+	}
+	crash "spaced run escaped its authored block"
+}
+
 inline_color : Document.NormalizedAuthoring, ScopeColors, U64, U64, Theme, Color.SourceValue -> Color.SourceValue
 inline_color = |authoring, scopes, block, parent, theme, paragraph_color| {
 	var $cursor = parent
@@ -1825,7 +1971,7 @@ base_block_style = |authoring, kind, theme| {
 				Face(value) => value
 				ThemeCode | Named(_) => crash "source font choice escaped font planning"
 			}
-			return { color: facts.color, font: face, leading: facts.leading, size: facts.size }
+			return { color: facts.color, font: face, leading: facts.leading, letter_spacing: Layout.Unit.from_raw(0), size: facts.size }
 		}
 		_ => {}
 	}

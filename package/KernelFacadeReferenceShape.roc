@@ -135,7 +135,7 @@ build_plan = |authoring, literals, sources, selection, theme, limits, scope_colo
 				return Err(LimitExceeded({ attempted, limit: KernelFacadeShape.Limits.max_requests(limits) }))
 			}
 			request = { occurrence: occurrence.id, size: style.size, source: located.source }
-			run_style = { color: style.color, leading: style.leading, segment: context.segment }
+			run_style = { color: style.color, leading: style.leading, letter_spacing: style.letter_spacing, segment: context.segment }
 			origin = { byte: located.range.utf8_bytes.start(), scalar: located.range.scalars.start() }
 			selected_request = { clusters: segment.clusters, instance: Font.InstanceId.from_index(segment.font), language: occurrence.language, occurrence: occurrence.id, script: segment.script, size: style.size, source: located.source }
 			match reuse {
@@ -192,7 +192,16 @@ build_plan = |authoring, literals, sources, selection, theme, limits, scope_colo
 			NoReuse => KernelShape.shape_ranged_selected_batch(selected.fonts, sources, options, $selected, shape_limits)
 		}
 		match shaped {
-			Ok(value) => value
+			Ok(value) => {
+				reused = $reused_runs
+				fresh = |run| match reused.get(run) {
+					Ok(Reuse(_)) => False
+					_ => True
+				}
+				KernelFacadeShape.space_runs(value, $styles, fresh) ? |error| match error {
+					NegativeAdvance(run) => Style(LetterSpacing(literal_spacing_path(authoring, literals, $literal_runs, run, theme)))
+				}
+			}
 			Err(error) => return Err(locate_failure(literals, $literal_runs, sources, selected.fonts, $selected, error))
 		}
 	}
@@ -202,6 +211,18 @@ build_plan = |authoring, literals, sources, selection, theme, limits, scope_colo
 	}
 	data = { literals, literal_runs: $literal_runs, requests: $requests, styles: $styles, origins: $origins, store: batch.store, advances: batch.advances, selection: selected.selection, fonts: selected.fonts, instance_indexes, work: { literal_visits: literals.len(), range_probes: $range_probes, selected_runs: $requests.len(), source_selections: selected.selections, shape: batch.work } }
 	Ok(KernelFacadeReferenceShape.Plan.{ data, scope_colors })
+}
+
+## Find the literal of a run. Only a rejection reaches this.
+literal_spacing_path : Document.NormalizedAuthoring, List(KernelFacadeReferenceShape.LiteralContext), List(KernelFacadeReferenceShape.LiteralRuns), U64, Theme -> Str
+literal_spacing_path = |authoring, literals, spans, run, theme| {
+	for span in spans {
+		if run >= span.runs.start() and run < span.runs.start() + span.runs.length() {
+			context = list_at(literals, span.context)
+			return KernelFacadeShape.spacing_path(authoring, context.block, context.inline, context.role, theme)
+		}
+	}
+	crash "spaced run escaped its literal"
 }
 
 ## The ordered policy chooses once per unique real source. Dense font

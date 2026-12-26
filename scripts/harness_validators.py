@@ -18,6 +18,7 @@ from check_path_styles import validate_path_styles_pdf
 from check_page_backgrounds import validate_page_backgrounds_pdf
 from check_decoration_overlap import validate_decoration_overlap_pdf
 from check_label_spacing import validate_label_spacing_pdf
+from check_text_spacing import validate_text_spacing_pdf
 from check_vector_diagrams import validate_vector_diagrams_pdf
 from check_fixed_pages import validate_fixed_pages_pdf
 from check_gallery_features import ARTIFACT, tagged
@@ -316,6 +317,7 @@ VALIDATORS: dict[str, Validator] = {
     "page_backgrounds": _dimensioned(validate_page_backgrounds_pdf, "one Background artifact as the first paint of each page, over the whole page, in the color of its template"),
     "decoration_overlap": _dimensioned(validate_decoration_overlap_pdf, "a band without height behind the second line of every other heading, with unmoved text"),
     "label_spacing": _dimensioned(validate_label_spacing_pdf, "drawing labels with wider, plain, and closer letters at exact places in figures, a scaled figure, and panels"),
+    "text_spacing": _dimensioned(validate_text_spacing_pdf, "letter spacing of the title, headings, body, an inline role, table cells, and furniture at exact places"),
     "link_underlines": _simple(validate_link_underlines_pdf, "every link line quadrilateral has a Layout artifact underline inside its extent, and underlines exist"),
     "unhinted_caller_font": _simple(validate_unhinted_caller_pdf, "caller facade facts plus an embedded subset of exactly the ten required TrueType tables, no hinting table"),
     "fonts": _dimensioned(validate_fonts_pdf, "canonical Type 0 bundles, verified embedded subsets, identity CID maps, ToUnicode facts, exact per-stream /Font dictionaries, and placement-site ownership"),
@@ -401,6 +403,7 @@ PREFLIGHT_CHECKS["path_styles"] = PreflightCheck("check_path_styles.py", True)
 PREFLIGHT_CHECKS["page_backgrounds"] = PreflightCheck("check_page_backgrounds.py", True)
 PREFLIGHT_CHECKS["decoration_overlap"] = PreflightCheck("check_decoration_overlap.py", True)
 PREFLIGHT_CHECKS["label_spacing"] = PreflightCheck("check_label_spacing.py", True)
+PREFLIGHT_CHECKS["text_spacing"] = PreflightCheck("check_text_spacing.py", True)
 PREFLIGHT_CHECKS["vector_diagrams"] = PreflightCheck("check_vector_diagrams.py", True)
 PREFLIGHT_CHECKS["source_foregrounds"] = PreflightCheck("check_source_foregrounds.py", True)
 # The reference-document self-test reads the reference and gallery

@@ -531,6 +531,27 @@ runs. A single paragraph holds all alternating Latin and Han runs. Running
 the larger case at the default script-run limit exercises the atomic
 budget diagnostic.
 
+[#contributor-letter-spacing]
+=== Letter spacing
+
+`KernelFacadeShape` adds letter spacing (ISO 32000-2:2020, §9.3.2) to the glyph
+advances after shaping. Line breaks, widths, placement and `TJ` positions then
+read one value, and content has no `Tc` operator.
+
+|===
+| Stage | Rule
+
+| Shaped batch | Each character group gets the spacing of its run once. A batch without spacing is returned as is.
+| References | A reused literal has its spacing already. Only new runs get it.
+| Line templates | Two runs with the same source, font and size share lines only when their first advances are equal.
+| Table widths | A cell with spacing does not use the per-source cache.
+| Furniture | The width of a line or a reserved width leaves out the spacing after its last character.
+|===
+
+The text spacing x2/x20 cases have two heading levels with equal text and size,
+of which one has spacing. `scripts/check_text_spacing.py` compares line breaks
+and glyph positions.
+
 [#contributor-shaping]
 === Simple and advanced shaping
 

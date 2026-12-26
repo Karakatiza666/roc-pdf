@@ -48,6 +48,7 @@
     "fillable_forms",
     "footnotes",
     "vector_diagrams",
+    "text_spacing",
     "label_spacing",
     "decoration_overlap",
     "page_backgrounds",
@@ -81,6 +82,7 @@
     "fillable_forms",
     "footnotes",
     "vector_diagrams",
+    "text_spacing",
     "label_spacing",
     "decoration_overlap",
     "page_backgrounds",
@@ -29558,6 +29560,141 @@
         "pdfa4",
         "structure_semantics",
         "rich_inline"
+      ]
+    },
+    {
+      "name": "rich inline text spacing x2",
+      "scenario_revision": "rich-inline-text-spacing-v1",
+      "family": "rich_inline",
+      "snapshot": "tests/rich_inline/text_spacing_2.pdf",
+      "measurement_boundary": "before_fixture_main",
+      "dimensions": {
+        "pages": 2,
+        "count": 2
+      },
+      "work_counters": [
+        "count",
+        "pages",
+        "rejections",
+        "output_bytes"
+      ],
+      "expectations": {
+        "arm64mac": {
+          "allocations": 5717,
+          "allocated_bytes": 3847372,
+          "work": {
+            "count": 2,
+            "pages": 2,
+            "rejections": 9,
+            "output_bytes": 19859
+          }
+        },
+        "x64musl": {
+          "allocations": 5717,
+          "allocated_bytes": 3847372,
+          "work": {
+            "count": 2,
+            "pages": 2,
+            "rejections": 9,
+            "output_bytes": 19859
+          }
+        }
+      },
+      "retention": null,
+      "validators": [
+        "pdfa4",
+        "structure_semantics",
+        "text_spacing"
+      ]
+    },
+    {
+      "name": "rich inline text spacing x20",
+      "scenario_revision": "rich-inline-text-spacing-v1",
+      "family": "rich_inline",
+      "snapshot": "tests/rich_inline/text_spacing_20.pdf",
+      "measurement_boundary": "before_fixture_main",
+      "dimensions": {
+        "pages": 20,
+        "count": 20
+      },
+      "work_counters": [
+        "count",
+        "pages",
+        "rejections",
+        "output_bytes"
+      ],
+      "expectations": {
+        "arm64mac": {
+          "allocations": 10716,
+          "allocated_bytes": 9974721,
+          "work": {
+            "count": 20,
+            "pages": 20,
+            "rejections": 9,
+            "output_bytes": 41413
+          }
+        },
+        "x64musl": {
+          "allocations": 10716,
+          "allocated_bytes": 9974721,
+          "work": {
+            "count": 20,
+            "pages": 20,
+            "rejections": 9,
+            "output_bytes": 41413
+          }
+        }
+      },
+      "retention": null,
+      "validators": [
+        "pdfa4",
+        "structure_semantics",
+        "text_spacing"
+      ]
+    },
+    {
+      "name": "rich inline text spacing references x2",
+      "scenario_revision": "rich-inline-text-spacing-references-v1",
+      "family": "rich_inline",
+      "snapshot": "tests/rich_inline/text_spacing_references_2.pdf",
+      "measurement_boundary": "before_fixture_main",
+      "dimensions": {
+        "pages": 2,
+        "count": 2
+      },
+      "work_counters": [
+        "count",
+        "pages",
+        "rejections",
+        "output_bytes"
+      ],
+      "expectations": {
+        "arm64mac": {
+          "allocations": 6254,
+          "allocated_bytes": 4086654,
+          "work": {
+            "count": 2,
+            "pages": 2,
+            "rejections": 9,
+            "output_bytes": 20543
+          }
+        },
+        "x64musl": {
+          "allocations": 6254,
+          "allocated_bytes": 4086654,
+          "work": {
+            "count": 2,
+            "pages": 2,
+            "rejections": 9,
+            "output_bytes": 20543
+          }
+        }
+      },
+      "retention": null,
+      "validators": [
+        "pdfa4",
+        "structure_semantics",
+        "text_spacing"
       ]
     },
     {

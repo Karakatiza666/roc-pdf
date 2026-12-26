@@ -69,10 +69,16 @@ Theme := {
 
 	## Body text: paragraphs, list items, and table cells. Furniture inherits
 	## this style unless `furniture` selects its own.
+	##
+	## `letter_spacing` of this and the other styles is added after each
+	## character and counts in line breaks, column widths, and reserved
+	## widths. A negative value sets the characters closer. It does not
+	## change with an inline role's `scale`.
 	BodyStyle := {
 		color : Color.SourceValue ?? black,
 		face : FaceChoice ?? ThemeFace,
 		leading : Layout.Unit ?? 14,
+		letter_spacing : Layout.Unit ?? 0,
 		size : Layout.Unit ?? 11,
 	}.{
 		is_eq : _
@@ -88,6 +94,7 @@ Theme := {
 		color : Color.SourceValue ?? black,
 		face : FaceChoice ?? ThemeFace,
 		leading : Layout.Unit ?? 28,
+		letter_spacing : Layout.Unit ?? 0,
 		size : Layout.Unit ?? 24,
 	}.{
 		is_eq : _
@@ -98,6 +105,7 @@ Theme := {
 		color : Color.SourceValue ?? black,
 		face : FaceChoice ?? ThemeFace,
 		leading : Layout.Unit ?? 18,
+		letter_spacing : Layout.Unit ?? 0,
 		size : Layout.Unit ?? 15,
 	}.{
 		is_eq : _
@@ -127,6 +135,7 @@ Theme := {
 		color : Color.SourceValue,
 		font : Font.FaceId,
 		leading : Layout.Unit,
+		letter_spacing : Layout.Unit,
 		size : Layout.Unit,
 	}
 
@@ -165,11 +174,18 @@ Theme := {
 	## apparent size.
 	InlineScale : [Inherited, Percent(U64)]
 
+	## The letter spacing of an inline role: `Inherited` keeps that of the
+	## text around it, and `Own` replaces it. The innermost role with its own
+	## spacing decides.
+	InlineSpacing : [Inherited, Own(Layout.Unit)]
+
 	## The presentation of one inline role (`Pdf.code`, `Pdf.emphasis`,
-	## `Pdf.quote`, `Pdf.strong`): its fill color, face, and size scale.
+	## `Pdf.quote`, `Pdf.strong`): its fill color, face, letter spacing,
+	## and size scale.
 	InlineStyle := {
 		color : InlineColor ?? Inherited,
 		font : InlineFont ?? Inherited,
+		letter_spacing : InlineSpacing ?? Inherited,
 		scale : InlineScale ?? Inherited,
 	}.{
 		is_eq : _
@@ -332,21 +348,21 @@ Theme := {
 	body_style : Theme -> TextStyle
 	body_style = |theme| {
 		style = theme.body
-		{ color: style.color, font: resolve_face(theme, style.face), leading: style.leading, size: style.size }
+		{ color: style.color, font: resolve_face(theme, style.face), leading: style.leading, letter_spacing: style.letter_spacing, size: style.size }
 	}
 
 	## The resolved furniture style.
 	furniture_style : Theme -> TextStyle
 	furniture_style = |theme| match theme.furniture {
 		BodyStyle => body_style(theme)
-		Own(style) => { color: style.color, font: resolve_face(theme, style.face), leading: style.leading, size: style.size }
+		Own(style) => { color: style.color, font: resolve_face(theme, style.face), leading: style.leading, letter_spacing: style.letter_spacing, size: style.size }
 	}
 
 	## The resolved title style.
 	title_style : Theme -> TextStyle
 	title_style = |theme| {
 		style = theme.title
-		{ color: style.color, font: resolve_face(theme, style.face), leading: style.leading, size: style.size }
+		{ color: style.color, font: resolve_face(theme, style.face), leading: style.leading, letter_spacing: style.letter_spacing, size: style.size }
 	}
 
 	## The resolved style of one heading level.
@@ -365,7 +381,7 @@ Theme := {
 			Own(value) => value
 			SameAsAll => headings.all
 		}
-		{ color: style.color, font: resolve_face(theme, style.face), leading: style.leading, size: style.size }
+		{ color: style.color, font: resolve_face(theme, style.face), leading: style.leading, letter_spacing: style.letter_spacing, size: style.size }
 	}
 
 	## The body face.
@@ -384,6 +400,10 @@ Theme := {
 	## The size scale of one inline role.
 	inline_scale : Theme, InlineRole -> InlineScale
 	inline_scale = |theme, role| inline_style(theme, role).scale
+
+	## The letter spacing of one inline role.
+	inline_spacing : Theme, InlineRole -> InlineSpacing
+	inline_spacing = |theme, role| inline_style(theme, role).letter_spacing
 
 	## The face of one inline role; the innermost role with a face around a
 	## text run decides its face.
@@ -422,7 +442,7 @@ expect {
 	title = theme.title_style()
 	heading = theme.heading_level_style(H4)
 	face = Font.FaceId.from_index(0)
-	body == { color: black, font: face, leading: Layout.Unit.points(14), size: Layout.Unit.points(11) } and title == { color: black, font: face, leading: Layout.Unit.points(28), size: Layout.Unit.points(24) } and heading == { color: black, font: face, leading: Layout.Unit.points(18), size: Layout.Unit.points(15) } and theme.page_margin == { bottom: Layout.Unit.points(72), left: Layout.Unit.points(72), right: Layout.Unit.points(72), top: Layout.Unit.points(72) } and theme.paragraph_spacing == Layout.Unit.points(8) and theme.bullet_indent == Layout.Unit.points(18) and theme.table.cell_padding == Layout.Unit.points(4) and theme.table.row_gap == Layout.Unit.points(4) and theme.table.rule == Rule({ color: black, width: Layout.Unit.millipoints(500) }) and theme.font_selection == StyleFaces
+	body == { color: black, font: face, leading: Layout.Unit.points(14), letter_spacing: Layout.Unit.points(0), size: Layout.Unit.points(11) } and title == { color: black, font: face, leading: Layout.Unit.points(28), letter_spacing: Layout.Unit.points(0), size: Layout.Unit.points(24) } and heading == { color: black, font: face, leading: Layout.Unit.points(18), letter_spacing: Layout.Unit.points(0), size: Layout.Unit.points(15) } and theme.page_margin == { bottom: Layout.Unit.points(72), left: Layout.Unit.points(72), right: Layout.Unit.points(72), top: Layout.Unit.points(72) } and theme.paragraph_spacing == Layout.Unit.points(8) and theme.bullet_indent == Layout.Unit.points(18) and theme.table.cell_padding == Layout.Unit.points(4) and theme.table.row_gap == Layout.Unit.points(4) and theme.table.rule == Rule({ color: black, width: Layout.Unit.millipoints(500) }) and theme.font_selection == StyleFaces
 }
 
 ## One heading level's own style replaces `all` for that level alone, and

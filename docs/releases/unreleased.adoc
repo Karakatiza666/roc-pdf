@@ -66,6 +66,13 @@ A function without a type annotation that builds a label record no longer
 gives a `Scene.Label`. Write `Scene.Label.{ ... }` in it, or annotate its type.
 A label written where it is used needs no change.
 
+[#unreleased-text-spacing]
+== Letter spacing in text styles
+
+* The body, title, heading and furniture styles of a theme have the field
+  `letter_spacing`, and an inline role has it as `Own(value)`. It counts in line
+  breaks and widths. The default keeps the previous output.
+
 [#unreleased-compiler-compatibility]
 == Compiler compatibility
 

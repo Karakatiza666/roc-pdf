@@ -22,3 +22,6 @@
 {"name":"rich inline repeated segments x50","schema_version":1,"case":{"RepeatedSegments":{"count":50}}}
 {"name":"rich inline repeated ordered segments x10","schema_version":1,"case":{"RepeatedSegmentsOrdered":{"count":10}}}
 {"name":"rich inline repeated ordered segments x50","schema_version":1,"case":{"RepeatedSegmentsOrdered":{"count":50}}}
+{"name":"rich inline text spacing x2","schema_version":1,"case":{"TextSpacing":{"count":2,"references":false}}}
+{"name":"rich inline text spacing x20","schema_version":1,"case":{"TextSpacing":{"count":20,"references":false}}}
+{"name":"rich inline text spacing references x2","schema_version":1,"case":{"TextSpacing":{"count":2,"references":true}}}

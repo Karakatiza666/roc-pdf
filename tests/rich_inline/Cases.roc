@@ -1,4 +1,5 @@
 import Fixture
+import TextSpacing
 
 ## The rich_inline family's typed cases and their dispatch, run by a fixture group app.
 Cases :: [].{
@@ -17,11 +18,13 @@ Cases :: [].{
 		ScopedText({ count : U64 }),
 		AtomicNegatives({ context : U64 }),
 		CodeHolds({ count : U64 }),
+		TextSpacing({ count : U64, references : Bool }),
 	]
 
 	run : Case -> { bytes : List(U8), work : List(U64) }
 	run = |case| {
 		result = match case {
+			TextSpacing(scale) => return text_spacing_result(TextSpacing.evidence(scale))
 			RepeatedSegments({ count }) => Fixture.repeated_segments(count)
 			RepeatedSegmentsOrdered({ count }) => Fixture.repeated_segments_ordered(count)
 			Mixed({ context }) => Fixture.mixed(context)
@@ -42,4 +45,10 @@ Cases :: [].{
 			Err(error) => crash "CASE_EXECUTION_FAILED: rich_inline fixture rejected the typed case: ${Str.inspect(error)}"
 		}
 	}
+}
+
+text_spacing_result : Try(TextSpacing.Stats, TextSpacing.Error) -> TextSpacing.Stats
+text_spacing_result = |result| match result {
+	Ok(value) => value
+	Err(error) => crash "text-spacing evidence disagrees: ${Str.inspect(error)}"
 }

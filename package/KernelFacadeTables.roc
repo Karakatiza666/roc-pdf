@@ -131,9 +131,10 @@ build_plan = |authoring, shape, sources, available, frames, theme, limits, grids
 			size = list_at(store.runs, $segment).size.raw()
 			held = segment_holds(code, $segment, $segment + length)
 
-			## A segment whose code span holds words together measures on
-			## its own: the per-source cache holds untailored widths.
-			measured = if !held.is_empty() {
+			## A segment whose code span holds words together, or with letter
+			## spacing, measures on its own: the per-source cache holds
+			## untailored widths.
+			measured = if !held.is_empty() or has_spacing(styles, $segment, length) {
 				fresh = measure_segment(simple_sources, store, $segment, length, source, held, limits)?
 				$measurements = $measurements + 1
 				fresh
@@ -165,6 +166,18 @@ build_plan = |authoring, shape, sources, available, frames, theme, limits, grids
 	}
 
 	resolve_geometry(authoring, sources, $measures, available, frames, theme, $measurements, $cache_hits, grids)
+}
+
+has_spacing : List(KernelFacadeShape.RunStyle), U64, U64 -> Bool
+has_spacing = |styles, start, length| {
+	var $run = start
+	while $run < start + length {
+		if list_at(styles, $run).letter_spacing.raw() != 0 {
+			return True
+		}
+		$run = $run + 1
+	}
+	False
 }
 
 resolve_geometry : Document.NormalizedAuthoring, List(KernelFacadeSources.Source), List(CellMeasure), U64, List({ offset : U64, width : U64 }), Theme, U64, U64, List(KernelFacadeTableGrid.Grid) -> Try(KernelFacadeTables.Plan, KernelFacadeTables.Error)

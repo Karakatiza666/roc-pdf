@@ -2345,6 +2345,7 @@ pipeline_error_at = |error, doc, paths| match error {
 	Semantics(ContentsEntry({ block, reason })) => located_error(doc, InvalidRelationship, "document.contents_entry", reason, [diagnostic_leaf_path(doc, paths, block)])
 	Semantics(FurnitureInline({ block, inline })) => inline_error_at(doc, paths, block, AtInline(inline), FeatureUnavailable, "document.generated_reference", "Page-number, page-label, total-page and running-label fields belong in page furniture. Use page_reference for a fixed-width destination reference in body content.")
 	Furniture(ScopeInvalid({ group, reason })) => group_error(doc, group, InvalidRelationship, "layout.page_scope", reason)
+	Furniture(LetterSpacing(path)) => letter_spacing_error(path)
 	Furniture(furniture) => furniture_error(furniture)
 	ReferenceCycle({ first_seen_pass, repeated_at_pass }) => located_error(doc, LayoutCycle, "layout.reference_cycle", "Reference stabilization repeated the state of pass ${first_seen_pass.to_str()} at pass ${repeated_at_pass.to_str()}; no attempted state is accepted.", [])
 	ReferenceBudget({ passes }) => located_error(doc, BudgetExceeded, "layout.budget_exhausted", "Reference stabilization did not repeat a state within its budget of ${passes.to_str()} passes; no attempted state is accepted.", [])
@@ -2355,6 +2356,7 @@ pipeline_error_at = |error, doc, paths| match error {
 	Shape(InternationalPolicy(problem)) => fixed_error(FeatureUnavailable, "text.international_policy", "The international text policy could not use the selected faces (${Str.inspect(problem)}).", "theme.font_selection")
 	Shape(InternationalThaiDictionary(cause)) => fixed_error(FeatureUnavailable, "text.thai_dictionary", "The Thai line-break dictionary was rejected (${Str.inspect(cause)}).", "theme.international_text")
 	Shape(InternationalThaiSource({ block, cause })) => located_error(doc, FeatureUnavailable, "text.thai_tailoring", "Thai line break preparation failed (${Str.inspect(cause)}).", [diagnostic_leaf_path(doc, paths, block)])
+	Shape(LetterSpacing(path)) => letter_spacing_error(path)
 	Shape(InternationalSurface) => fixed_error(FeatureUnavailable, "text.international_surface", "International text cannot share this document with source blocks or layout-dependent references.", "theme.international_text")
 	Shape(InternationalShape({ block, cause })) => {
 		path = [diagnostic_leaf_path(doc, paths, block)]
@@ -3788,6 +3790,7 @@ validate_theme = |theme| {
 	check_scale(theme, Emphasis, "emphasis")?
 	check_scale(theme, Quote, "quote")?
 	check_scale(theme, Strong, "strong")?
+	check_spacings(theme)?
 	check_underline(theme)
 }
 
@@ -3823,6 +3826,65 @@ check_underline = |theme| match theme.link.underline {
 			Ok({})
 		}
 	}
+}
+
+letter_spacing_error : Str -> Pdf.Error
+letter_spacing_error = |path| fixed_error(LayoutConstraintViolated, "text.letter_spacing", "The letter spacing is more negative than the width of a character in the text it applies to.", path)
+
+## Joined scripts must not have space between their letters, and a spacing
+## stays in the range that layout can add up.
+check_spacings : Theme -> Try({}, Pdf.Error)
+check_spacings = |theme| {
+	check_spacing(theme, theme.body.letter_spacing, "body")?
+	match theme.furniture {
+		BodyStyle => {}
+		Own(style) => check_spacing(theme, style.letter_spacing, "furniture")?
+	}
+	check_spacing(theme, theme.title.letter_spacing, "title")?
+	headings = theme.headings
+	check_spacing(theme, headings.all.letter_spacing, "headings.all")?
+	check_level_spacing(theme, headings.h1, "headings.h1")?
+	check_level_spacing(theme, headings.h2, "headings.h2")?
+	check_level_spacing(theme, headings.h3, "headings.h3")?
+	check_level_spacing(theme, headings.h4, "headings.h4")?
+	check_level_spacing(theme, headings.h5, "headings.h5")?
+	check_level_spacing(theme, headings.h6, "headings.h6")?
+	check_inline_spacing(theme, Code, "inline.code")?
+	check_inline_spacing(theme, Emphasis, "inline.emphasis")?
+	check_inline_spacing(theme, Quote, "inline.quote")?
+	check_inline_spacing(theme, Strong, "inline.strong")
+}
+
+check_level_spacing : Theme, Theme.LevelStyle, Str -> Try({}, Pdf.Error)
+check_level_spacing = |theme, level, name| match level {
+	SameAsAll => Ok({})
+	Own(style) => check_spacing(theme, style.letter_spacing, name)
+}
+
+check_inline_spacing : Theme, Theme.InlineRole, Str -> Try({}, Pdf.Error)
+check_inline_spacing = |theme, role, name| match Theme.inline_spacing(theme, role) {
+	Inherited => Ok({})
+	Own(spacing) => check_spacing(theme, spacing, name)
+}
+
+## The largest letter spacing, in thousandths of a point: one million points.
+max_letter_spacing : I64
+max_letter_spacing = 1_000_000_000
+
+check_spacing : Theme, Layout.Unit, Str -> Try({}, Pdf.Error)
+check_spacing = |theme, spacing, name| {
+	raw = spacing.raw()
+	if raw == 0 {
+		return Ok({})
+	}
+	path = "theme.${name}.letter_spacing"
+	if theme.international_text != OrdinaryText {
+		return Err(fixed_error(FeatureUnavailable, "text.letter_spacing", "International text can have joined letters, so it takes no letter spacing.", path))
+	}
+	if raw < 0 - max_letter_spacing or raw > max_letter_spacing {
+		return Err(fixed_error(LayoutConstraintViolated, "text.letter_spacing", "The letter spacing is more than 1,000,000 pt.", path))
+	}
+	Ok({})
 }
 
 check_scale : Theme, Theme.InlineRole, Str -> Try({}, Pdf.Error)

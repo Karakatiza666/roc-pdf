@@ -1136,6 +1136,27 @@ default), or `Own(style)`: `headings: { all: { size: 15 }, h1: Own({ size:
 Strong and emphasis request the selected family's genuine styles; code defaults
 to the built-in mono family. Exact role choices can override these selections.
 
+`letter_spacing` in the body, title, heading and furniture styles is the space
+added after each character. It is 0 unless given, and a negative value sets the
+characters closer. An inline role takes `letter_spacing: Own(value)`, and
+otherwise keeps that of the text around it. A role's `scale` does not change it:
+
+[source,roc]
+----
+spaced = {
+    title: { size: 33, leading: 39, letter_spacing: -1 },
+    inline: { emphasis: { letter_spacing: Own(1.2) } },
+    furniture: Own({ size: 8, leading: 10, letter_spacing: 0.8 }),
+}
+----
+
+The spacing counts in line breaks, column widths and reserved widths. The last
+character of a body line keeps it, and a furniture line or reserved width ends
+at its last character. Source blocks take none. `text.letter_spacing` reports,
+at its theme field, a value more negative than the width of a character it
+applies to, a value over 1,000,000 pt, or a value with `international_text`,
+because joined letters must stay together.
+
 Each partial nested record gets its own type's defaults. In this example,
 `reset` uses the built-in values for omitted heading fields. `quiet`
 preserves the brand's heading choices and changes only the leading.
@@ -1530,7 +1551,7 @@ PDF. It includes a tighter report budget and an exhausted-budget example.
 | Authoring surface | Support
 | titles, headings, paragraphs, links, destinations | supported
 | fixed-width destination page references (`Pdf.page_reference`) and page-label furniture (`Pdf.page_label`) | supported; xref:destination-page-references.adoc#destination-page-references-destination-page-references[page reference guide]
-| sRGB role styling, font selection, page size, spacing and margins | supported
+| sRGB role styling, font selection, letter spacing, page size, spacing and margins | supported
 | prepared and chunked emission | supported
 | compression choice (`Balanced`, `Smallest`, `Fastest`) | supported
 | figures of typed JPEG/packed raster images and solid vector paths, grouped and multi-command, with captions and `ScaleToFit` | supported

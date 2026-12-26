@@ -238,7 +238,7 @@ plan = |runs, pages| {
 		substitutions: [],
 		transformations: [],
 	}
-	styles = shape_runs.map(|run| { color: Srgb(Rgb({ red: if (run.source == 2) 65535 else 0, green: 0, blue: 0 })), leading: unit(2), segment: run.source })
+	styles = shape_runs.map(|run| { color: Srgb(Rgb({ red: if (run.source == 2) 65535 else 0, green: 0, blue: 0 })), leading: unit(2), letter_spacing: unit(0), segment: run.source })
 	lines = shape_runs.map(|run| { advance: unit(run.painted.right - run.painted.left), clusters: range(run.source, 1), source: source_range })
 	text = KernelFacadeText.Plan.build_positioned({ shape, styles, lines, origins: WholeSources, pages, pieces: places }, [], { decorations: [], figure_scales: [], panels: [] }, KernelFacadeText.Limits.make({ max_clusters: 8, max_glyph_indices: 8, max_glyphs: 8, max_pages: 2, max_placements: 8, max_runs: 8 })) ? Text
 	semantics = KernelTextSemantics.Plan.build_navigation(semantic_input, 0, 0, semantic_limits, KernelTextSemantics.Limits.make({ max_text_properties: 0, max_text_property_bytes: 0, max_text_source_bytes: 1, max_text_source_scalars: 1, max_text_sources: 1 })) ? Semantics

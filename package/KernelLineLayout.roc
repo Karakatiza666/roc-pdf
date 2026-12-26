@@ -288,7 +288,7 @@ build_batch = |sources, shape_requests, store, requests, variants, limits| {
 		if $previous_template != empty_slot {
 			$key_probes = checked_add($key_probes, 1)?
 			check_limit($key_probes, limits.max_key_probes, KeyProbes)?
-			if key == list_at($keys, $previous_template) {
+			if key == list_at($keys, $previous_template) and same_first_advance(store, run.clusters.start(), list_at($templates, $previous_template).cluster_start) {
 				$template_index = $previous_template
 				$cache_hits = checked_add($cache_hits, 1)?
 			}
@@ -303,7 +303,7 @@ build_batch = |sources, shape_requests, store, requests, variants, limits| {
 				candidate = list_at($slots, slot_index)
 				if candidate == empty_slot {
 					$insertion_slot = slot_index
-				} else if key == list_at($keys, candidate) {
+				} else if key == list_at($keys, candidate) and same_first_advance(store, run.clusters.start(), list_at($templates, candidate).cluster_start) {
 					$template_index = candidate
 					$cache_hits = checked_add($cache_hits, 1)?
 				}
@@ -726,6 +726,15 @@ measure_request = |sources, store, request, holds, limits| {
 run_signature : U64, Text.Run -> U64
 run_signature = |hash, run| mix_hash(mix_hash(mix_hash(hash, run.instance.index()), run.size.raw().to_u64_wrap()), run.clusters.length())
 
+## Runs with the same text, font, and size have other advances only by their
+## letter spacing, which is equal for all glyphs of a run. So the first glyph
+## tells the runs apart.
+same_first_advance : Text.Store, U64, U64 -> Bool
+same_first_advance = |store, left, right| {
+	advance = |cluster| list_at(store.glyphs, list_at(store.glyph_indices, list_at(store.clusters, cluster).glyphs.start())).advance_x
+	advance(left) == advance(right)
+}
+
 ## Equal logical keys: the scalar fields and signature, then the physical
 ## runs compared one by one, so a signature collision never shares lines.
 logical_key_equal : Text.Store, LogicalKey, LogicalKey -> Bool
@@ -737,7 +746,7 @@ logical_key_equal = |store, left, right| {
 	while $index < left.run_count.to_u64() {
 		a = list_at(store.runs, left.run_start + $index)
 		b = list_at(store.runs, right.run_start + $index)
-		if a.instance != b.instance or a.size != b.size or a.clusters.length() != b.clusters.length() {
+		if a.instance != b.instance or a.size != b.size or a.clusters.length() != b.clusters.length() or !same_first_advance(store, a.clusters.start(), b.clusters.start()) {
 			return False
 		}
 		$index = $index + 1
