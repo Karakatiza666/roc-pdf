@@ -1,5 +1,6 @@
 import Fixture
 import Anchors
+import Overlaps
 import PathStyles
 
 ## The flow_figures family's typed cases and their dispatch, run by a fixture group app.
@@ -15,6 +16,7 @@ Cases :: [].{
 		AnchoredFigures({ count : U64 }),
 		AnchoredRejections,
 		PathStyles({ count : U64 }),
+		Overlaps({ sections : U64 }),
 	]
 
 	run : Case -> { bytes : List(U8), work : List(U64) }
@@ -30,6 +32,7 @@ Cases :: [].{
 			AnchoredFigures({ count }) => return anchor_result(Anchors.evidence(count))
 			AnchoredRejections => return anchor_result(Anchors.rejections({}))
 			PathStyles({ count }) => return path_style_result(PathStyles.evidence(count))
+			Overlaps({ sections }) => return overlap_result(Overlaps.evidence(sections))
 		}
 		match result {
 			Ok(value) => value
@@ -48,4 +51,10 @@ path_style_result : Try(PathStyles.Stats, PathStyles.Error) -> PathStyles.Stats
 path_style_result = |result| match result {
 	Ok(value) => value
 	Err(error) => crash "path-style evidence disagrees: ${Str.inspect(error)}"
+}
+
+overlap_result : Try(Overlaps.Stats, Overlaps.Error) -> Overlaps.Stats
+overlap_result = |result| match result {
+	Ok(value) => value
+	Err(error) => crash "decoration-overlap evidence disagrees: ${Str.inspect(error)}"
 }

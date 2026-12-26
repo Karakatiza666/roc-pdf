@@ -768,11 +768,13 @@ Pdf :: [].{
 	## the drawing and the next block, so a divider needs no empty drawing
 	## area around it; the decoration occupies `above`, its drawing's
 	## height, and `below`. A negative `below` lowers the drawing over the
-	## next block's first lines by at most its own height, such as a
-	## highlight band behind a heading, and `layer: Behind` paints it before
-	## the page's text instead of after it (it stays a `Decoration` artifact
-	## either way). A negative `above` or a deeper overlap is
-	## `layout.decoration_drawing`.
+	## next block, such as a highlight band behind a heading, and
+	## `layer: Behind` paints it before the page's text instead of after it
+	## (it stays a `Decoration` artifact either way). The three must not add
+	## up to less than zero, so `above` sets how deep a drawing can go: a
+	## band of height 20 with `above: 70, below: -90` starts 70 below the
+	## top of the next block and takes no space. A negative `above` or a
+	## negative sum is `layout.decoration_drawing`.
 	decoration : DecorationProps -> Document.Block
 	decoration = |props| {
 		behind = match props.layer {

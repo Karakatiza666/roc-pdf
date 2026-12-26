@@ -1243,9 +1243,18 @@ paints a drawing as a `Decoration` artifact that occupies its height
 immediately above the next flow block and moves with it.
 Its `above` and `below` (zero unless given) add space above the drawing and
 between it and the next block, so a divider needs no empty drawing area; a
-negative `below` overlaps the next block's first lines (by at most the
-drawing's height), and `layer: Behind` paints the drawing before the page's
-text, such as a band behind a heading. Drawings are
+negative `below` overlaps the next block, and `layer: Behind` paints the
+drawing before the page's text, such as a band behind a heading. `above`, the
+height of the drawing and `below` must not add up to less than zero. When they
+add up to zero, the decoration takes no space. This band is behind the second
+line of a heading with a line height of 40:
+
+[source,roc]
+----
+Pdf.decoration({ drawing: band_24_high, above: 48, below: -72, layer: Behind })
+----
+
+Drawings are
 validated at their authored path (`document.figure_drawing`,
 `layout.decoration_drawing`).
 

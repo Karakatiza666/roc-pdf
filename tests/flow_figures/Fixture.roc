@@ -75,7 +75,7 @@ import "../assets/NotoSansMono-Code-Fixture.ttf" as mono_font_bytes : List(U8)
 ##   above and 6 pt below it (no empty drawing area), and a heading over a
 ##   tinted band that overlaps the heading by its full height and paints
 ##   behind its text. Rejections: negative space above, and an overlap
-##   deeper than the drawing (`layout.decoration_drawing`). The 10/100 pair
+##   deeper than the space above and the drawing (`layout.decoration_drawing`). The 10/100 pair
 ##   is the linear scale pair.
 ## - `bound_diagnostics`: a figure, a decoration, and a furniture drawing
 ##   whose path reaches below or left of the origin through its own
@@ -563,7 +563,7 @@ run_spaced_decorations = |count| {
 	document = |block| Pdf.document({ contents: [Pdf.paragraph("Lead ${count.to_str()}"), block, Pdf.paragraph("Body")], language: "en-AU", title: "Spacing negatives" })
 	checks = [
 		rejects(document(Pdf.decoration({ drawing: rule, above: -1 })), InvalidRelationship, "layout.decoration_drawing", ["contents[1]"]),
-		rejects(document(Pdf.decoration({ drawing: rule, layer: Behind, below: -3 })), InvalidRelationship, "layout.decoration_drawing", ["contents[1]"]),
+		rejects(document(Pdf.decoration({ drawing: rule, layer: Behind, above: 5, below: -8 })), InvalidRelationship, "layout.decoration_drawing", ["contents[1]"]),
 	]
 	rejections = checks.sum()
 	if rejections != checks.len() {

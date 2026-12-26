@@ -79,7 +79,7 @@ KernelPageLayout :: [].{
 	## block starts or continues: a continued table repaints its header rows
 	## there. It is zero for every other block, and every fit check of a unit
 	## starting a page subtracts its first block's lead from the page body.
-	## `decoration` is the height of in-flow decorations placed immediately
+	## `decoration` is the band of in-flow decorations placed immediately
 	## above the block's first line: it is part of the block's first
 	## placement unit, so it is always on the page where the block starts.
 	## `trailing` is height reserved below the block's last line and before
@@ -88,7 +88,7 @@ KernelPageLayout :: [].{
 	## on the page where the block ends and counts toward every fit check.
 	Block : {
 		baseline_offset : Layout.Unit,
-		decoration : Layout.Unit,
+		decoration : Decoration,
 		lead : Layout.Unit,
 		leading : Layout.Unit,
 		lines : Semantics.IndexRange,
@@ -100,6 +100,10 @@ KernelPageLayout :: [].{
 		space_after : Layout.Unit,
 		trailing : Layout.Unit,
 	}
+
+	## The height that a block's decorations keep above its first line. The
+	## height of a band can be zero, when its drawings only overlap the block.
+	Decoration : [Band(Layout.Unit), NoBand]
 
 	## Each tail block contains one complete note. Its binding points to the
 	## first citation's measured body line, in first-citation order.
@@ -574,11 +578,11 @@ build_plan = |all_blocks, groups, lines, constraints, template, scopes, containe
 				leading = positive_raw(block.leading)?
 				fragment_height = checked_mul(take, leading)?
 				padding = fragment_padding(block)?
-				decoration = nonnegative_raw(block.decoration)?
+				decoration = band_height(block.decoration)?
 				if checked_add(checked_add(checked_add($used, decoration)?, checked_mul(padding, 2)?)?, fragment_height)? > lead_height {
 					return Err(LeadOverflow({ available: lead_height, required: lead_total(blocks, lead_blocks)? }))
 				}
-				if decoration > 0 {
+				if block.decoration != NoBand {
 					$bands = $bands.append({ block: $block, page: 0, top: lead_geometry.page_height - lead_geometry.margin_top - $used })
 					$used = $used + decoration
 				}
@@ -670,8 +674,8 @@ build_plan = |all_blocks, groups, lines, constraints, template, scopes, containe
 			leading = positive_raw(block.leading)?
 			fragment_height = checked_mul(take, leading)?
 			padding = fragment_padding(block)?
-			decoration = if ($cursor_line == 0) nonnegative_raw(block.decoration)? else 0
-			if decoration > 0 {
+			decoration = if ($cursor_line == 0) band_height(block.decoration)? else 0
+			if $cursor_line == 0 and block.decoration != NoBand {
 				$bands = $bands.append({ block: $cursor_block, page: page_index, top: page_geometry.page_height - page_geometry.margin_top - $used })
 				$used = checked_add($used, decoration)?
 			}
@@ -798,7 +802,7 @@ build_note_reserve = |selected, blocks, validation| match selected {
 				return Err(NoteBinding(anchor.block))
 			}
 			note = list_at(blocks, anchor.block)
-			if note.lead.raw() != 0 or note.decoration.raw() != 0 or note.trailing.raw() != 0 or fragment_padding(note)? != 0 {
+			if note.lead.raw() != 0 or note.decoration != NoBand or note.trailing.raw() != 0 or fragment_padding(note)? != 0 {
 				return Err(NoteBinding(anchor.block))
 			}
 			$seen = list_set($seen, anchor.block - body_blocks, True)
@@ -855,11 +859,11 @@ choose_rows = |blocks, groups, measured_row_count, constraints, template, scopes
 				leading = positive_raw(block.leading)?
 				fragment_height = checked_mul(take, leading)?
 				padding = fragment_padding(block)?
-				decoration = nonnegative_raw(block.decoration)?
+				decoration = band_height(block.decoration)?
 				if checked_add(checked_add(checked_add($used, decoration)?, checked_mul(padding, 2)?)?, fragment_height)? > lead_height {
 					return Err(LeadOverflow({ available: lead_height, required: lead_total(blocks, lead_blocks)? }))
 				}
-				if decoration > 0 {
+				if block.decoration != NoBand {
 					$bands = $bands.append({ block: $block, page: 0, top: lead_geometry.page_height - lead_geometry.margin_top - $used })
 					$used = $used + decoration
 				}
@@ -938,8 +942,8 @@ choose_rows = |blocks, groups, measured_row_count, constraints, template, scopes
 			leading = positive_raw(block.leading)?
 			fragment_height = checked_mul(take, leading)?
 			padding = fragment_padding(block)?
-			decoration = if ($cursor_line == 0) nonnegative_raw(block.decoration)? else 0
-			if decoration > 0 {
+			decoration = if ($cursor_line == 0) band_height(block.decoration)? else 0
+			if $cursor_line == 0 and block.decoration != NoBand {
 				$bands = $bands.append({ block: $cursor_block, page: page_index, top: page_geometry.page_height - page_geometry.margin_top - $used })
 				$used = checked_add($used, decoration)?
 			}
@@ -1070,7 +1074,7 @@ scan_page = |blocks, validation, containers, height, notes, start_block, start_l
 			remaining = line_count - $first_line
 
 			## A block starting here places its decoration band first.
-			decoration = if ($first_line == 0) nonnegative_raw(block.decoration)? else 0
+			decoration = if ($first_line == 0) band_height(block.decoration)? else 0
 			padding = checked_mul(fragment_padding(block)?, 2)?
 			$used = checked_add(checked_add($used, decoration)?, padding)?
 			reserved = checked_add($used, container_padding(containers, $index))?
@@ -1309,6 +1313,12 @@ fragment_padding = |block| match block.owner {
 	SourceBlock({ padding, .. }) => nonnegative_raw(padding)
 }
 
+band_height : KernelPageLayout.Decoration -> Try(U64, KernelPageLayout.Error)
+band_height = |decoration| match decoration {
+	Band(height) => nonnegative_raw(height)
+	NoBand => Ok(0)
+}
+
 ## The lead region's content height: its blocks' lines and the spacing
 ## between them.
 lead_total : List(KernelPageLayout.Block), U64 -> Try(U64, KernelPageLayout.Error)
@@ -1317,7 +1327,7 @@ lead_total = |blocks, count| {
 	var $index = 0
 	while $index < count {
 		block = list_at(blocks, $index)
-		$total = checked_add($total, checked_add(checked_add(nonnegative_raw(block.decoration)?, nonnegative_raw(block.trailing)?)?, checked_mul(block.lines.length(), positive_raw(block.leading)?)?)?)?
+		$total = checked_add($total, checked_add(checked_add(band_height(block.decoration)?, nonnegative_raw(block.trailing)?)?, checked_mul(block.lines.length(), positive_raw(block.leading)?)?)?)?
 		$total = checked_add($total, checked_mul(fragment_padding(block)?, 2)?)?
 		if $index + 1 < count {
 			$total = checked_add($total, nonnegative_raw(block.space_after)?)?
@@ -1361,7 +1371,7 @@ validate_input = |blocks, groups, rows, content_height| {
 			return Err(InvalidBlock({ block: $block_index }))
 		}
 		_ = nonnegative_raw(block.space_after) ? |_| InvalidBlock({ block: $block_index })
-		decoration = nonnegative_raw(block.decoration) ? |_| InvalidBlock({ block: $block_index })
+		decoration = band_height(block.decoration) ? |_| InvalidBlock({ block: $block_index })
 		trailing = nonnegative_raw(block.trailing) ? |_| InvalidBlock({ block: $block_index })
 		if trailing > 0 and !block.policy.keep_together {
 			return Err(InvalidBlock({ block: $block_index }))
@@ -1457,7 +1467,7 @@ first_unit = |block, height, atomic_ends, index, blocks, heights| {
 	} else if block.policy.keep_together {
 		Ok(height)
 	} else {
-		checked_add(checked_add(checked_mul(block.policy.minimum_first_lines, positive_raw(block.leading)?)?, nonnegative_raw(block.decoration)?)?, checked_mul(fragment_padding(block)?, 2)?)
+		checked_add(checked_add(checked_mul(block.policy.minimum_first_lines, positive_raw(block.leading)?)?, band_height(block.decoration)?)?, checked_mul(fragment_padding(block)?, 2)?)
 	}
 }
 
@@ -1636,7 +1646,7 @@ test_limits = KernelPageLayout.Limits.make({ max_blocks: 8, max_fragments: 8, ma
 test_block : KernelPageLayout.Block
 test_block = {
 	baseline_offset: Layout.Unit.from_raw(800),
-	decoration: Layout.Unit.from_raw(0),
+	decoration: NoBand,
 	lead: Layout.Unit.from_raw(0),
 	leading: Layout.Unit.from_raw(1000),
 	lines: Semantics.IndexRange.from_start_and_length({ start: 0, length: 1 }),
@@ -1677,7 +1687,7 @@ expect {
 	base = { ..test_block, policy: { ..test_policy, minimum_first_lines: 1, minimum_last_lines: 1 } }
 	blocks = [
 		{ ..base, lines: Semantics.IndexRange.from_start_and_length({ start: 0, length: 2 }) },
-		{ ..base, decoration: Layout.Unit.from_raw(1500), lines: Semantics.IndexRange.from_start_and_length({ start: 2, length: 1 }) },
+		{ ..base, decoration: Band(Layout.Unit.from_raw(1500)), lines: Semantics.IndexRange.from_start_and_length({ start: 2, length: 1 }) },
 	]
 	plan = KernelPageLayout.Plan.build(blocks, test_lines.take_first(3), test_constraints, test_limits)?
 	placements = KernelPageLayout.Plan.placements(plan)
@@ -1706,10 +1716,18 @@ expect {
 	KernelPageLayout.Plan.pages(plan).len() == 2 and list_at(placements, 2).baseline.y.raw() == 3200 and list_at(placements, 3).baseline.y.raw() == 1200 and rejected
 }
 
+## A band without height is placed too, and moves no line.
+expect {
+	base = { ..test_block, lines: Semantics.IndexRange.from_start_and_length({ start: 0, length: 2 }) }
+	plain = KernelPageLayout.Plan.build([base], test_lines.take_first(2), test_constraints, test_limits)?
+	plan = KernelPageLayout.Plan.build([{ ..base, decoration: Band(Layout.Unit.from_raw(0)) }], test_lines.take_first(2), test_constraints, test_limits)?
+	KernelPageLayout.Plan.bands(plan) == [{ block: 0, page: 0, top: 4000 }] and KernelPageLayout.Plan.bands(plain).is_empty() and KernelPageLayout.Plan.placements(plan) == KernelPageLayout.Plan.placements(plain)
+}
+
 ## A band that does not fit even on a fresh page with its line is an
 ## oversize unit, never clipped.
 expect {
-	block = { ..test_block, decoration: Layout.Unit.from_raw(2500), policy: { ..test_policy, minimum_first_lines: 1, minimum_last_lines: 1 } }
+	block = { ..test_block, decoration: Band(Layout.Unit.from_raw(2500)), policy: { ..test_policy, minimum_first_lines: 1, minimum_last_lines: 1 } }
 	match KernelPageLayout.Plan.build([block], test_lines.take_first(1), test_constraints, test_limits) {
 		Err(InvalidBlock(_)) | Err(Oversize(_)) => True
 		_ => False

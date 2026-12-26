@@ -69,7 +69,7 @@ NormalizedCitation : { id : Str, text : Str, block : U64, inline : U64, segment 
 
 ## An in-flow decoration: its drawing, the space it keeps above the
 ## drawing and between the drawing and the next block (`below`, negative
-## to overlap that block's first lines by at most the drawing's height),
+## to overlap that block by at most `above` and the drawing's height),
 ## and whether it paints behind the page's text or over it.
 DecorationSpec : { above : Layout.Unit, behind : Bool, below : Layout.Unit, drawing : Scene.Drawing }
 
@@ -3413,8 +3413,8 @@ space_decoration = |validated, above, below| match validated {
 		if up < 0 {
 			return InvalidDrawing("the space above a decoration is negative")
 		}
-		if !within_bound(up) or !within_bound(down) or down + drawing.height.to_i64_wrap() < 0 {
-			return InvalidDrawing("a decoration overlaps the next block by more than its own height")
+		if !within_bound(up) or !within_bound(down) or up + drawing.height.to_i64_wrap() + down < 0 {
+			return InvalidDrawing("the space above a decoration, its height, and the space below it add up to less than zero")
 		}
 		var $moved = List.with_capacity(drawing.commands.len())
 		for command in drawing.commands {

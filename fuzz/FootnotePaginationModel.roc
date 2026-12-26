@@ -164,7 +164,7 @@ agrees = |world| {
 block : U64, U64, Bool -> KernelPageLayout.Block
 block = |index, leading, break_before| {
 	baseline_offset: 1,
-	decoration: 0,
+	decoration: NoBand,
 	lead: 0,
 	leading: Layout.Unit.millipoints(leading.to_i64_wrap()),
 	lines: Semantics.IndexRange.from_start_and_length({ start: index, length: 1 }),

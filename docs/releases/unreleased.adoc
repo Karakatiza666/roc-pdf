@@ -48,6 +48,13 @@ all fields of a path style now needs `..` at its end.
   whole page, from the page corner. Use it for colored paper or a full-width
   band.
 
+[#unreleased-decoration-overlap]
+== Deeper decoration overlap
+
+* A decoration can overlap the next block by `above` plus its own height.
+  Before, the limit was its own height, and only the first lines were in
+  reach. Documents that were accepted keep their output.
+
 [#unreleased-compiler-compatibility]
 == Compiler compatibility
 

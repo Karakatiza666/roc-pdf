@@ -48,6 +48,7 @@
     "fillable_forms",
     "footnotes",
     "vector_diagrams",
+    "decoration_overlap",
     "page_backgrounds",
     "path_styles",
     "rich_flow",
@@ -79,6 +80,7 @@
     "fillable_forms",
     "footnotes",
     "vector_diagrams",
+    "decoration_overlap",
     "page_backgrounds",
     "path_styles",
     "rich_flow",
@@ -26781,6 +26783,102 @@
         "pdfa4",
         "structure_semantics",
         "path_styles"
+      ]
+    },
+    {
+      "name": "flow figures overlap x4",
+      "scenario_revision": "flow-figures-overlap-v1",
+      "family": "flow_figures",
+      "snapshot": "tests/flow_figures/overlap_4.pdf",
+      "measurement_boundary": "before_fixture_main",
+      "dimensions": {
+        "pages": 1,
+        "sections": 4
+      },
+      "work_counters": [
+        "sections",
+        "pages",
+        "followed_blocks",
+        "rejections",
+        "output_bytes"
+      ],
+      "expectations": {
+        "arm64mac": {
+          "allocations": 6792,
+          "allocated_bytes": 5904108,
+          "work": {
+            "sections": 4,
+            "pages": 1,
+            "followed_blocks": 7,
+            "rejections": 3,
+            "output_bytes": 16281
+          }
+        },
+        "x64musl": {
+          "allocations": 6792,
+          "allocated_bytes": 5904108,
+          "work": {
+            "sections": 4,
+            "pages": 1,
+            "followed_blocks": 7,
+            "rejections": 3,
+            "output_bytes": 16281
+          }
+        }
+      },
+      "retention": null,
+      "validators": [
+        "pdfa4",
+        "structure_semantics",
+        "decoration_overlap"
+      ]
+    },
+    {
+      "name": "flow figures overlap x40",
+      "scenario_revision": "flow-figures-overlap-v1",
+      "family": "flow_figures",
+      "snapshot": "tests/flow_figures/overlap_40.pdf",
+      "measurement_boundary": "before_fixture_main",
+      "dimensions": {
+        "pages": 10,
+        "sections": 40
+      },
+      "work_counters": [
+        "sections",
+        "pages",
+        "followed_blocks",
+        "rejections",
+        "output_bytes"
+      ],
+      "expectations": {
+        "arm64mac": {
+          "allocations": 8301,
+          "allocated_bytes": 8080661,
+          "work": {
+            "sections": 40,
+            "pages": 10,
+            "followed_blocks": 7,
+            "rejections": 3,
+            "output_bytes": 22953
+          }
+        },
+        "x64musl": {
+          "allocations": 8301,
+          "allocated_bytes": 8080661,
+          "work": {
+            "sections": 40,
+            "pages": 10,
+            "followed_blocks": 7,
+            "rejections": 3,
+            "output_bytes": 22953
+          }
+        }
+      },
+      "retention": null,
+      "validators": [
+        "pdfa4",
+        "structure_semantics",
+        "decoration_overlap"
       ]
     },
     {

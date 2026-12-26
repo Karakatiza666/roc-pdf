@@ -14,3 +14,5 @@
 {"name":"flow figures anchored atomic rejections","schema_version":1,"case":"AnchoredRejections"}
 {"name":"flow figures path styles x2","schema_version":1,"case":{"PathStyles":{"count":2}}}
 {"name":"flow figures path styles x20","schema_version":1,"case":{"PathStyles":{"count":20}}}
+{"name":"flow figures overlap x4","schema_version":1,"case":{"Overlaps":{"sections":4}}}
+{"name":"flow figures overlap x40","schema_version":1,"case":{"Overlaps":{"sections":40}}}

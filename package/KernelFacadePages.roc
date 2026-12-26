@@ -592,7 +592,7 @@ build_plan = |authoring, shape, line_plan, page_size, theme, flow, limits| {
 						$block_index,
 						{
 							baseline_offset: line_size,
-							decoration: Layout.Unit.from_raw(0),
+							decoration: NoBand,
 							lead: Layout.Unit.from_raw(0),
 							leading: body_style.leading,
 							lines: Semantics.IndexRange.from_start_and_length({ start: visual_start, length: body_lines.lines.length() }),
@@ -1505,7 +1505,7 @@ table_leaf_unit = |at, block_index, buffers| {
 			Ok({
 				block: {
 					baseline_offset: line_size,
-					decoration: Layout.Unit.from_raw(0),
+					decoration: NoBand,
 					lead: Layout.Unit.from_raw(0),
 					leading: body_style.leading,
 					lines: Semantics.IndexRange.from_start_and_length({ start: visual_start, length: body_lines.lines.length() }),
@@ -2123,11 +2123,11 @@ range_end : Semantics.IndexRange -> Try(U64, KernelFacadePages.Error)
 range_end = |range| checked_add(range.start(), range.length())
 
 ## The flow drawings' layout facts before pagination: `decorations[b]` is
-## the total decoration height above leaf `b` (empty without
+## the band with the total decoration height above leaf `b` (empty without
 ## decorations), and each figure's scale (thousandths) and anchor-line
 ## height. A figure's unit is the decoration above it, its drawing, and,
 ## when captioned, the paragraph spacing and its caption's lines.
-FlowFacts : { decorations : List(U64), heights : List(U64), scales : List(U64) }
+FlowFacts : { decorations : List(KernelPageLayout.Decoration), heights : List(U64), scales : List(U64) }
 
 ## Figure fit and decoration containment, proven before pagination
 ## against the flow width and the page flow heights (the smallest and the
@@ -2215,7 +2215,7 @@ plan_flow = |authoring, block_lines, count_rows, widths, page_size, theme, flow|
 	flow_width = checked_sub(nonnegative_raw(page_size.width)?, checked_add(nonnegative_raw(margins.left)?, nonnegative_raw(margins.right)?)?)?
 	body_height = checked_sub(nonnegative_raw(page_size.height)?, checked_add(nonnegative_raw(margins.top)?, nonnegative_raw(margins.bottom)?)?)?
 
-	var $decorations = if (authoring.decorations.is_empty()) [] else List.repeat(0, authoring.blocks.len())
+	var $decorations = if (authoring.decorations.is_empty()) [] else List.repeat(NoBand, authoring.blocks.len())
 	var $index = 0
 	while $index < authoring.decorations.len() {
 		decoration = list_at(authoring.decorations, $index)
@@ -2227,7 +2227,7 @@ plan_flow = |authoring, block_lines, count_rows, widths, page_size, theme, flow|
 		if decoration.block >= authoring.blocks.len() {
 			return Err(InvalidBlock({ block: decoration.block }))
 		}
-		$decorations = list_set($decorations, decoration.block, checked_add(list_at($decorations, decoration.block), drawing.height)?)
+		$decorations = list_set($decorations, decoration.block, Band(Layout.Unit.from_raw(checked_add(band_height(list_at($decorations, decoration.block)), drawing.height)?.to_i64_wrap())))
 		$index = $index + 1
 	}
 
@@ -2238,7 +2238,7 @@ plan_flow = |authoring, block_lines, count_rows, widths, page_size, theme, flow|
 		custom = list_at(authoring.customs, $custom)
 		first = list_at(authoring.groups, custom.group).first_block
 		frames = scope_frame_bounds(flow, body_height, first)?
-		above = if ($decorations.is_empty()) 0 else list_at($decorations, first)
+		above = if ($decorations.is_empty()) 0 else band_height(list_at($decorations, first))
 		height = checked_add(nonnegative_raw(custom.height)?, above)?
 		if height > frames.largest {
 			return Err(CustomOversize({ custom: $custom, frame_height: frames.largest, height }))
@@ -2266,7 +2266,7 @@ plan_flow = |authoring, block_lines, count_rows, widths, page_size, theme, flow|
 				padding = if (widths.is_empty()) 0 else list_at(widths, figure_index).padding
 				largest = if (frames.largest > padding) frames.largest - padding else 0
 				smallest = if (frames.smallest > padding) frames.smallest - padding else 0
-				above = if ($decorations.is_empty()) 0 else list_at($decorations, $block)
+				above = if ($decorations.is_empty()) 0 else band_height(list_at($decorations, $block))
 				caption = if figure.captioned {
 					if $block + 1 >= block_lines.len() {
 						return Err(InvalidBlock({ block: $block }))
@@ -2359,8 +2359,15 @@ valid_drawing = |drawing, block| match drawing {
 }
 
 ## The decoration band above leaf `block`.
-leaf_decoration : FlowFacts, U64 -> Layout.Unit
-leaf_decoration = |facts, block| Layout.Unit.from_raw((if (facts.decorations.is_empty()) 0 else list_at(facts.decorations, block)).to_i64_wrap())
+leaf_decoration : FlowFacts, U64 -> KernelPageLayout.Decoration
+leaf_decoration = |facts, block| if (facts.decorations.is_empty()) NoBand else list_at(facts.decorations, block)
+
+## The height of a band that `plan_flow` summed, so it is not negative.
+band_height : KernelPageLayout.Decoration -> U64
+band_height = |decoration| match decoration {
+	Band(height) => height.raw().to_u64_wrap()
+	NoBand => 0
+}
 
 ## A leaf's page block with its decoration band and, for a figure, its
 ## anchor line: one line whose leading is the (scaled) drawing height,
@@ -2647,7 +2654,7 @@ apply_customs = |authoring, page_blocks, units| {
 			return Err(CustomMeasureShort({ available, content: $content, custom: $custom }))
 		}
 		head = list_at($blocks, first)
-		$blocks = list_set($blocks, first, { ..head, decoration: Layout.Unit.from_raw(checked_add(nonnegative_raw(head.decoration)?, inset)?.to_i64_wrap()) })
+		$blocks = list_set($blocks, first, { ..head, decoration: if (inset == 0) head.decoration else Band(Layout.Unit.from_raw(checked_add(band_height(head.decoration), inset)?.to_i64_wrap())) })
 		tail = list_at($blocks, last)
 		$blocks = list_set($blocks, last, { ..tail, trailing: Layout.Unit.from_raw((height - inset - $content).to_i64_wrap()) })
 		$custom = $custom + 1
@@ -3017,7 +3024,7 @@ measured_row_count = |block| match block {
 }
 
 measured_leaf : MeasuredTextInfo, U64 -> KernelPageLayout.Block
-measured_leaf = |text, start| { baseline_offset: text.size, leading: text.leading, lines: Semantics.IndexRange.from_start_and_length({ start: start, length: text.rows.length() }), owner: Content(text.owner), decoration: Layout.Unit.from_raw(0), lead: Layout.Unit.from_raw(0), trailing: Layout.Unit.from_raw(0), policy: { break_before: False, keep_together: False, keep_with_next: NoKeep, minimum_first_lines: U64.min(2, text.rows.length()), minimum_last_lines: U64.min(2, text.rows.length()) }, space_after: Layout.Unit.from_raw(0) }
+measured_leaf = |text, start| { baseline_offset: text.size, leading: text.leading, lines: Semantics.IndexRange.from_start_and_length({ start: start, length: text.rows.length() }), owner: Content(text.owner), decoration: NoBand, lead: Layout.Unit.from_raw(0), trailing: Layout.Unit.from_raw(0), policy: { break_before: False, keep_together: False, keep_with_next: NoKeep, minimum_first_lines: U64.min(2, text.rows.length()), minimum_last_lines: U64.min(2, text.rows.length()) }, space_after: Layout.Unit.from_raw(0) }
 
 measured_continues_list : Document.NormalizedAuthoring, List(KernelFacadePages.MeasuredBlock), U64, U64 -> Bool
 measured_continues_list = |authoring, blocks, index, level| {

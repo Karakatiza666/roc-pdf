@@ -96,7 +96,7 @@ observed = |blocks, height| {
 	for block in blocks {
 		$built = $built.append({
 			baseline_offset: 1,
-			decoration: 0,
+			decoration: NoBand,
 			lead: 0,
 			leading: 1,
 			lines: Semantics.IndexRange.from_start_and_length({ start: $start, length: block.rows }),

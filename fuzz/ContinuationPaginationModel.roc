@@ -243,7 +243,7 @@ frame = |height, top| { height: unit(height), top: unit(top) }
 block : Semantics.IndexRange, [Content(Semantics.OccurrenceId), SourceBlock({ source : U64, padding : Layout.Unit })], Bool, U64 -> Pagination.Block
 block = |lines, owner, break_before, minimum| {
 	baseline_offset: 1,
-	decoration: 0,
+	decoration: NoBand,
 	lead: 0,
 	leading: 1,
 	lines,
