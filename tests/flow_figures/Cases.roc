@@ -1,6 +1,7 @@
 import Fixture
 import Anchors
 import Overlaps
+import LabelSpacing
 import PathStyles
 
 ## The flow_figures family's typed cases and their dispatch, run by a fixture group app.
@@ -17,6 +18,7 @@ Cases :: [].{
 		AnchoredRejections,
 		PathStyles({ count : U64 }),
 		Overlaps({ sections : U64 }),
+		LabelSpacing({ count : U64 }),
 	]
 
 	run : Case -> { bytes : List(U8), work : List(U64) }
@@ -33,6 +35,7 @@ Cases :: [].{
 			AnchoredRejections => return anchor_result(Anchors.rejections({}))
 			PathStyles({ count }) => return path_style_result(PathStyles.evidence(count))
 			Overlaps({ sections }) => return overlap_result(Overlaps.evidence(sections))
+			LabelSpacing({ count }) => return label_spacing_result(LabelSpacing.evidence(count))
 		}
 		match result {
 			Ok(value) => value
@@ -57,4 +60,10 @@ overlap_result : Try(Overlaps.Stats, Overlaps.Error) -> Overlaps.Stats
 overlap_result = |result| match result {
 	Ok(value) => value
 	Err(error) => crash "decoration-overlap evidence disagrees: ${Str.inspect(error)}"
+}
+
+label_spacing_result : Try(LabelSpacing.Stats, LabelSpacing.Error) -> LabelSpacing.Stats
+label_spacing_result = |result| match result {
+	Ok(value) => value
+	Err(error) => crash "label-spacing evidence disagrees: ${Str.inspect(error)}"
 }

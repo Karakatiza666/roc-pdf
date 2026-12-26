@@ -16,3 +16,5 @@
 {"name":"flow figures path styles x20","schema_version":1,"case":{"PathStyles":{"count":20}}}
 {"name":"flow figures overlap x4","schema_version":1,"case":{"Overlaps":{"sections":4}}}
 {"name":"flow figures overlap x40","schema_version":1,"case":{"Overlaps":{"sections":40}}}
+{"name":"flow figures label spacing x2","schema_version":1,"case":{"LabelSpacing":{"count":2}}}
+{"name":"flow figures label spacing x20","schema_version":1,"case":{"LabelSpacing":{"count":20}}}

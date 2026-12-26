@@ -48,6 +48,10 @@ KernelFacadeLabels :: [].{
 		## a script outside the convenience path, or a multi-scalar cluster.
 		LabelText({ label : U64, owner : Owner, reason : [Cluster, Coverage(U32), Script(Str)] }),
 
+		## The letter spacing of a label makes the advance of a character
+		## negative.
+		LabelSpacing({ label : U64, owner : Owner }),
+
 		## Labels shape in the body face; under an ordered font policy there
 		## is no single body face to shape them in.
 		LabelPolicy,
@@ -84,7 +88,7 @@ KernelFacadeLabels :: [].{
 
 ## One label before shaping: its owner and ordinal, text, local baseline
 ## anchor and alignment, paint, and its drawing's placement.
-Entry : { align : Scene.LabelAlign, anchor : Layout.Point, color : Color.SourceValue, face : Scene.LabelFace, height : I64, label : U64, local : Layout.Point, owner : KernelFacadeLabels.Owner, page : U64, scale : I64, size : Layout.Unit, text : Str, width : I64 }
+Entry : { align : Scene.LabelAlign, anchor : Layout.Point, color : Color.SourceValue, face : Scene.LabelFace, height : I64, label : U64, letter_spacing : Layout.Unit, local : Layout.Point, owner : KernelFacadeLabels.Owner, page : U64, scale : I64, size : Layout.Unit, text : Str, width : I64 }
 
 ## A drawing's anchor on a page: its bottom-left corner and scale in
 ## thousandths.
@@ -226,6 +230,8 @@ build_labels = |authoring, text, blocks, figures, fonts, language, source_base, 
 	## never reuse `List.map`'s list.
 	{ advances, store: batch_store, .. } = batch
 	var $runs = batch_store.runs
+	var $glyphs = batch_store.glyphs
+	var $advances = advances
 	var $run_index = 0
 	while $run_index < $runs.len() {
 		run = list_at($runs, $run_index)
@@ -237,9 +243,20 @@ build_labels = |authoring, text, blocks, figures, fonts, language, source_base, 
 			ArtifactText(Semantics.TextSourceId.from_index(source_base + source))
 		}
 		$runs = list_set($runs, $run_index, { ..run, unicode })
+		spaced = list_at(entries, entry)
+		if spaced.letter_spacing.raw() != 0 and run.glyphs.length() > 1 {
+			spacing = scaled(spaced.letter_spacing, spaced.scale)
+			$glyphs = space_glyphs($glyphs, run.glyphs, spacing) ? |error| match error {
+				NegativeAdvance => LabelSpacing({ label: spaced.label, owner: spaced.owner })
+				Overflow => ArithmeticOverflow
+			}
+			added = I64.times_try(spacing.raw(), (run.glyphs.length() - 1).to_i64_wrap()) ? |_| ArithmeticOverflow
+			total = I64.plus_try(list_at($advances, entry).raw(), added) ? |_| ArithmeticOverflow
+			$advances = list_set($advances, entry, Layout.Unit.from_raw(total))
+		}
 		$run_index = $run_index + 1
 	}
-	shaped = { ..batch_store, runs: $runs }
+	shaped = { ..batch_store, glyphs: $glyphs, runs: $runs }
 
 	# Align each run to its anchor by its exact advance, prove it lies
 	# inside its drawing, and place it on its page.
@@ -247,7 +264,7 @@ build_labels = |authoring, text, blocks, figures, fonts, language, source_base, 
 	$index = 0
 	while $index < entries.len() {
 		entry = list_at(entries, $index)
-		advance = list_at(advances, $index).raw()
+		advance = list_at($advances, $index).raw()
 		shift = match entry.align {
 			Start => 0
 			Center => advance // 2
@@ -256,7 +273,7 @@ build_labels = |authoring, text, blocks, figures, fonts, language, source_base, 
 
 		## Drawing coordinates in thousandths of a point: the page advance
 		## divided by the figure scale.
-		local_advance = advance * 1000 // entry.scale
+		local_advance = (I64.times_try(advance, 1000) ? |_| ArithmeticOverflow) // entry.scale
 		local_shift = shift * 1000 // entry.scale
 		left = entry.local.x.raw() - local_shift
 		right = left + local_advance
@@ -278,6 +295,25 @@ build_labels = |authoring, text, blocks, figures, fonts, language, source_base, 
 	Ok(Labels({ labels: entries.len(), pieces, sources: panel.unique.map(|source| source.unicode), store: shaped }))
 }
 
+## Add letter spacing to each glyph of a label run but the last (ISO 32000-2,
+## 9.3.2). A label has one glyph for each character, see `shapeable`.
+space_glyphs : List(Text.Glyph), Semantics.IndexRange, Layout.Unit -> Try(List(Text.Glyph), [NegativeAdvance, Overflow])
+space_glyphs = |glyphs, range, spacing| {
+	last = range.start() + range.length() - 1
+	var $glyphs = glyphs
+	var $index = range.start()
+	while $index < last {
+		glyph = list_at($glyphs, $index)
+		advance = I64.plus_try(glyph.advance_x.raw(), spacing.raw()) ? |_| Overflow
+		if advance < 0 {
+			return Err(NegativeAdvance)
+		}
+		$glyphs = list_set($glyphs, $index, { ..glyph, advance_x: Layout.Unit.from_raw(advance) })
+		$index = $index + 1
+	}
+	Ok($glyphs)
+}
+
 ## Append one drawing's labels as entries.
 append_entries : List(Entry), Document.ValidatedDrawing, KernelFacadeLabels.Owner, { origin : Layout.Point, page : U64 }, I64 -> Try(List(Entry), KernelFacadeLabels.Error)
 append_entries = |entries, drawing, owner, placed, scale| match drawing {
@@ -289,7 +325,7 @@ append_entries = |entries, drawing, owner, placed, scale| match drawing {
 			match command {
 				FlowText(boxed) => {
 					label = Box.unbox(boxed)
-					$entries = $entries.append({ align: label.align, anchor: placed.origin, color: label.color, face: label.face, height: value.height.to_i64_wrap(), label: $label, local: label.origin, owner, page: placed.page, scale, size: label.size, text: label.text, width: value.width.to_i64_wrap() })
+					$entries = $entries.append({ align: label.align, anchor: placed.origin, color: label.color, face: label.face, height: value.height.to_i64_wrap(), label: $label, letter_spacing: label.letter_spacing, local: label.origin, owner, page: placed.page, scale, size: label.size, text: label.text, width: value.width.to_i64_wrap() })
 					$label = $label + 1
 				}
 				_ => {}

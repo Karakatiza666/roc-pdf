@@ -55,6 +55,17 @@ all fields of a path style now needs `..` at its end.
   Before, the limit was its own height, and only the first lines were in
   reach. Documents that were accepted keep their output.
 
+[#unreleased-label-spacing]
+== Letter spacing in drawing labels
+
+* `Scene.Label` has the field `letter_spacing`, the space between the
+  characters of a label. A negative value sets them closer. The default 0
+  keeps the previous output.
+
+A function without a type annotation that builds a label record no longer
+gives a `Scene.Label`. Write `Scene.Label.{ ... }` in it, or annotate its type.
+A label written where it is used needs no change.
+
 [#unreleased-compiler-compatibility]
 == Compiler compatibility
 

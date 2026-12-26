@@ -531,7 +531,7 @@ FlowCommand : [
 ]
 
 ## A label of a flow drawing: `Scene.Label` with its face.
-FlowLabel : { align : Scene.LabelAlign, color : Color.SourceValue, face : Scene.LabelFace, origin : Layout.Point, size : Layout.Unit, text : Str }
+FlowLabel : { align : Scene.LabelAlign, color : Color.SourceValue, face : Scene.LabelFace, letter_spacing : Layout.Unit, origin : Layout.Point, size : Layout.Unit, text : Str }
 
 ## A validated flow drawing: its flattened commands, the image sources
 ## they place in command order, and its extent from the origin. An absent
@@ -3563,7 +3563,7 @@ validate_flow_drawing = |drawing, max_depth| {
 			AuthorGroup(_) => return InvalidDrawing("opacity, clip, soft-mask, and transform groups are not supported; group drawings with Scene.Drawing.group")
 			AuthorText(boxed) => {
 				{ face, label } = Box.unbox(boxed)
-				if !within_bound(label.origin.x.raw()) or !within_bound(label.origin.y.raw()) or !within_bound(label.size.raw()) {
+				if !within_bound(label.origin.x.raw()) or !within_bound(label.origin.y.raw()) or !within_bound(label.size.raw()) or !within_bound(label.letter_spacing.raw()) {
 					return InvalidDrawing("a coordinate lies more than 10^9 pt from the drawing origin")
 				}
 				x = label.origin.x.raw() + $dx
@@ -3584,7 +3584,7 @@ validate_flow_drawing = |drawing, max_depth| {
 				$height = U64.max($height, (y + label.size.raw()).to_u64_wrap())
 				$width = U64.max($width, x.to_u64_wrap())
 				$labels = $labels + 1
-				$converted = $converted.append(FlowText(Box.box({ align: label.align, color: label.color, face, origin: { x: Layout.Unit.from_raw(x), y: Layout.Unit.from_raw(y) }, size: label.size, text: label.text })))
+				$converted = $converted.append(FlowText(Box.box({ align: label.align, color: label.color, face, letter_spacing: label.letter_spacing, origin: { x: Layout.Unit.from_raw(x), y: Layout.Unit.from_raw(y) }, size: label.size, text: label.text })))
 			}
 		}
 		$index = $index + 1

@@ -2396,6 +2396,7 @@ label_error = |doc, error| {
 	match error {
 		LabelPolicy => located_error(doc, FeatureUnavailable, "text.drawing_label_policy", "Drawing labels shape in the body face or an inline role's face, and a theme with an ordered font policy has neither; use style faces for a document with drawing labels.", [])
 		LabelBounds({ height, label, left, owner, right, top, width }) => located_error(doc, LayoutConstraintViolated, "layout.drawing_label_bounds", "Drawing label ${label.to_str()} spans ${signed_points(left)} to ${signed_points(right)} across and reaches ${signed_points(top)} up, but its drawing is ${signed_points(width)} wide and ${signed_points(height)} tall; a label is never clipped, moved, or shrunk.", [path(owner)])
+		LabelSpacing({ label, owner }) => located_error(doc, LayoutConstraintViolated, "text.letter_spacing", "The letter spacing of drawing label ${label.to_str()} is more negative than the width of one of its characters.", [path(owner)])
 		LabelText({ label, owner, reason }) => {
 			(feature, message) = match reason {
 				Coverage(scalar) => ("text.coverage_missing", "The face of drawing label ${label.to_str()} does not cover U+${scalar_hex(scalar)}; no face is substituted.")

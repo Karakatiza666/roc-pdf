@@ -1220,6 +1220,19 @@ length or phase, or a list without a length above zero. The dash lengths of
 all painted paths count toward `max_paint_items`. Artwork on fixed pages keeps
 to solid rectangles with the nonzero rule.
 
+A text label takes `letter_spacing`, the space added between its characters.
+It is 0 unless given. A negative value sets the characters closer:
+
+[source,roc]
+----
+axis = chart.text({ origin: Layout.point({ x: 4, y: 90 }), size: 7, text: "VISITS", letter_spacing: 1.5 })
+----
+
+No space follows the last character, so an `End` or `Center` label keeps its
+exact place. The spacing scales with a scaled figure and does not change
+the extracted text. `text.letter_spacing` reports a value that is more
+negative than the width of a character in the label.
+
 Set `image_budgets` in `Pdf.Options` to adjust the physical image count,
 encoded and decoded bytes, dimensions, and markers. Exact sharing also has
 separate budgets for fingerprinting and recent byte comparisons. These

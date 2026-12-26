@@ -174,6 +174,7 @@ kernel_facade_labels_error = |error| match error {
 	InvalidPlacement(cause) => context({ feature: "invalid_placement", path: "InvalidPlacement", cause: kernel_facade_labels_owner(cause) })
 	LabelBounds(_) => leaf({ category: Invariant, feature: "label_bounds", path: "LabelBounds", inspected: Str.inspect(error) })
 	LabelText(_) => leaf({ category: Invariant, feature: "label_text", path: "LabelText", inspected: Str.inspect(error) })
+	LabelSpacing(_) => leaf({ category: Invariant, feature: "label_spacing", path: "LabelSpacing", inspected: Str.inspect(error) })
 	LabelPolicy => leaf({ category: Invariant, feature: "label_policy", path: "LabelPolicy", inspected: Str.inspect(error) })
 	LimitExceeded(_) => leaf({ category: Budget, feature: "limit_exceeded", path: "LimitExceeded", inspected: Str.inspect(error) })
 	Shape(cause) => context({ feature: "shape", path: "Shape", cause: kernel_shape_error(cause) })

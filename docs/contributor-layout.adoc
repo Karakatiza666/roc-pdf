@@ -1345,6 +1345,10 @@ drawing-local origin. `Start` begins at the anchor, `Center` centers on it, and
 `End` ends there. `Scene.Drawing.text_in` selects an inline role's style face,
 falling back to the body face when the theme does not assign that role a face.
 
+`KernelFacadeLabels` adds the letter spacing of a label to its shaped glyph
+advances, after the figure scale is known and before alignment and the bounds
+check. `scripts/check_label_spacing.py` compares the glyph positions.
+
 A label that exceeds the drawing bounds reports `layout.drawing_label_bounds`.
 Labels on decorations, in furniture drawings, and under an ordered font
 policy are rejected. Decorations paint after page text, furniture draws its

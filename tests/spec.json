@@ -48,6 +48,7 @@
     "fillable_forms",
     "footnotes",
     "vector_diagrams",
+    "label_spacing",
     "decoration_overlap",
     "page_backgrounds",
     "path_styles",
@@ -80,6 +81,7 @@
     "fillable_forms",
     "footnotes",
     "vector_diagrams",
+    "label_spacing",
     "decoration_overlap",
     "page_backgrounds",
     "path_styles",
@@ -26783,6 +26785,96 @@
         "pdfa4",
         "structure_semantics",
         "path_styles"
+      ]
+    },
+    {
+      "name": "flow figures label spacing x2",
+      "scenario_revision": "flow-figures-label-spacing-v1",
+      "family": "flow_figures",
+      "snapshot": "tests/flow_figures/label_spacing_2.pdf",
+      "measurement_boundary": "before_fixture_main",
+      "dimensions": {
+        "pages": 2,
+        "count": 2
+      },
+      "work_counters": [
+        "count",
+        "pages",
+        "rejections",
+        "output_bytes"
+      ],
+      "expectations": {
+        "arm64mac": {
+          "allocations": 2910,
+          "allocated_bytes": 2082373,
+          "work": {
+            "count": 2,
+            "pages": 2,
+            "rejections": 6,
+            "output_bytes": 16134
+          }
+        },
+        "x64musl": {
+          "allocations": 2910,
+          "allocated_bytes": 2082373,
+          "work": {
+            "count": 2,
+            "pages": 2,
+            "rejections": 6,
+            "output_bytes": 16134
+          }
+        }
+      },
+      "retention": null,
+      "validators": [
+        "pdfa4",
+        "structure_semantics",
+        "label_spacing"
+      ]
+    },
+    {
+      "name": "flow figures label spacing x20",
+      "scenario_revision": "flow-figures-label-spacing-v1",
+      "family": "flow_figures",
+      "snapshot": "tests/flow_figures/label_spacing_20.pdf",
+      "measurement_boundary": "before_fixture_main",
+      "dimensions": {
+        "pages": 14,
+        "count": 20
+      },
+      "work_counters": [
+        "count",
+        "pages",
+        "rejections",
+        "output_bytes"
+      ],
+      "expectations": {
+        "arm64mac": {
+          "allocations": 6230,
+          "allocated_bytes": 6875358,
+          "work": {
+            "count": 20,
+            "pages": 14,
+            "rejections": 6,
+            "output_bytes": 28042
+          }
+        },
+        "x64musl": {
+          "allocations": 6230,
+          "allocated_bytes": 6875358,
+          "work": {
+            "count": 20,
+            "pages": 14,
+            "rejections": 6,
+            "output_bytes": 28042
+          }
+        }
+      },
+      "retention": null,
+      "validators": [
+        "pdfa4",
+        "structure_semantics",
+        "label_spacing"
       ]
     },
     {

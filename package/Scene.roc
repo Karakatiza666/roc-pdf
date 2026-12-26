@@ -37,10 +37,16 @@ Scene :: [].{
 	## labels needed to understand it. Labels on a custom block's panel are
 	## decoration artifacts. Both kinds have searchable Unicode text.
 	##
-	## `align` is `Start` and `color` black unless given.
+	## `letter_spacing` is added between the characters of the label, so an
+	## `End` or `Center` label stays exact. It scales with a scaled figure.
+	## A negative value sets the characters closer; one that moves a
+	## character back past the previous one is `text.letter_spacing`.
+	##
+	## `align` is `Start`, `color` black, and `letter_spacing` 0 unless given.
 	Label := {
 		align : LabelAlign ?? Start,
 		color : Color.SourceValue ?? Srgb(Rgb({ blue: 0, green: 0, red: 0 })),
+		letter_spacing : Layout.Unit ?? 0,
 		origin : Layout.Point,
 		size : Layout.Unit,
 		text : Str,
