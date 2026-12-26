@@ -73,6 +73,16 @@ A label written where it is used needs no change.
   `letter_spacing`, and an inline role has it as `Own(value)`. It counts in line
   breaks and widths. The default keeps the previous output.
 
+[#unreleased-new-fields]
+== New fields in records
+
+Path styles, labels, text styles and page templates have new fields with
+defaults. A record literal in a place with a known type needs no change. A
+function without a type annotation that returns such a record no longer gives
+the public type: annotate it, or name the type before the literal.
+
+The example `examples/styled-report` uses all the new fields.
+
 [#unreleased-compiler-compatibility]
 == Compiler compatibility
 

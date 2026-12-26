@@ -54,6 +54,7 @@ EXAMPLES = (
     "remittance-advice",
     "service-intake",
     "source-blocks",
+    "styled-report",
     "tax-invoice",
     "thai-notice",
     "vector-diagrams",

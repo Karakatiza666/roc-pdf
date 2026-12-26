@@ -155,6 +155,7 @@ https://github.com/lukewilliamboswell/roc-pdf/blob/main/examples/operations-hand
 * https://github.com/lukewilliamboswell/roc-pdf/tree/main/examples/product-brief[Product brief] for Inter Latin shaping, vector charts and a kept plan comparison.
 * https://github.com/lukewilliamboswell/roc-pdf/tree/main/examples/font-families[Built-in font families] for the packaged sans, serif and monospace roles.
 * https://github.com/lukewilliamboswell/roc-pdf/tree/main/examples/furniture-typography[Furniture typography] for independent running text settings.
+* https://github.com/lukewilliamboswell/roc-pdf/tree/main/examples/styled-report[Styled report] for colored paper, letter spacing, dashed lines, a mark behind one title line and a shape with a hole.
 * https://github.com/lukewilliamboswell/roc-pdf/tree/main/examples/release-notes[Release notes] for a version banner, compatibility table and issue links.
 * https://github.com/lukewilliamboswell/roc-pdf/blob/main/examples/operations-handbook/README.md[On-call handbook] for authored and generated contents, flow-changing references, indexes and chapter templates.
 * https://github.com/lukewilliamboswell/roc-pdf/blob/main/examples/source-blocks/README.md[Highlighted YAML] for caller-supplied UTF-8 ranges and an invalid-boundary example.
