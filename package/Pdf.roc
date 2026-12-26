@@ -292,13 +292,16 @@ Pdf :: [].{
 		start : List(Furniture) ?? [],
 	}
 
-	## A region's backdrop: none, or a decorative drawing.
+	## A region's backdrop or a page's background: none, or a decorative
+	## drawing.
 	Backdrop : Document.Backdrop
 
-	## The first page's template: header and footer regions (none unless
+	## The first page's template: a `background` drawing behind the whole
+	## page (none unless given; see `page_template`), header and footer regions (none unless
 	## given), the gap between them and the body (zero unless given), and a
 	## lead region of semantic blocks below the header (none unless given).
 	FirstPageTemplateProps := {
+		background : Backdrop ?? NoBackdrop,
 		footer : Region ?? Pdf.no_region,
 		gap : Layout.Unit ?? 0,
 		header : Region ?? Pdf.no_region,
@@ -307,6 +310,7 @@ Pdf :: [].{
 
 	## The template of every page after the first.
 	PageTemplateProps := {
+		background : Backdrop ?? NoBackdrop,
 		footer : Region ?? Pdf.no_region,
 		gap : Layout.Unit ?? 0,
 		header : Region ?? Pdf.no_region,
@@ -1026,11 +1030,17 @@ Pdf :: [].{
 	## The first page's template. `lead` is a lead region of semantic blocks
 	## (such as a letterhead) or `no_lead`.
 	first_page_template : FirstPageTemplateProps -> FirstPageTemplate
-	first_page_template = |FirstPageTemplateProps.{ footer, gap, header, lead }| Document.first_page_template({ footer, gap, header, lead })
+	first_page_template = |FirstPageTemplateProps.{ background, footer, gap, header, lead }| Document.first_page_template({ background, footer, gap, header, lead })
 
 	## The template of every page after the first.
+	##
+	## `background: Backdrop(drawing)` paints a decorative drawing behind the
+	## whole page: `Pdf.page_template({ background: Backdrop(paper) })`. Its
+	## origin is the bottom-left corner of the page, not of the margins, so
+	## it can color the paper or carry a full-width band. It takes no space
+	## and must fit the page.
 	page_template : PageTemplateProps -> PageTemplate
-	page_template = |PageTemplateProps.{ footer, gap, header }| Document.page_template({ footer, gap, header })
+	page_template = |PageTemplateProps.{ background, footer, gap, header }| Document.page_template({ background, footer, gap, header })
 
 	## A header or footer region of positive `height`. Its `start`, `center`,
 	## and `end` slots each hold a vertical stack of furniture: a header's

@@ -453,8 +453,8 @@ PageScopeSpec : { contents : List(DocumentBlock), props : PageScopeProps }
 
 NormalizedPageScope : { group : U64, running_label : Str, templates : [Inherit, Templates({ opening : NormalizedPageTemplate, continuation : NormalizedPageTemplate })] }
 
-## A region's backdrop: a decorative drawing painted behind its slots, or
-## none.
+## A decorative drawing painted behind a region's slots or behind a whole
+## page, or none.
 Backdrop : [Backdrop(Scene.Drawing), NoBackdrop]
 
 ## The first page's lead region: semantic blocks (such as a letterhead) laid
@@ -463,10 +463,10 @@ Backdrop : [Backdrop(Scene.Drawing), NoBackdrop]
 DocumentLeadRegion :: [Lead({ contents : List(DocumentBlock), height : Layout.Unit }), NoLead].{}
 
 ## The first page's template.
-DocumentFirstPageTemplate :: { footer : DocumentRegion, gap : Layout.Unit, header : DocumentRegion, lead : DocumentLeadRegion }.{}
+DocumentFirstPageTemplate :: { background : Backdrop, footer : DocumentRegion, gap : Layout.Unit, header : DocumentRegion, lead : DocumentLeadRegion }.{}
 
 ## The template of every page after the first.
-DocumentPageTemplate :: { footer : DocumentRegion, gap : Layout.Unit, header : DocumentRegion }.{}
+DocumentPageTemplate :: { background : Backdrop, footer : DocumentRegion, gap : Layout.Unit, header : DocumentRegion }.{}
 
 ## A document's page templates, or none (template-free pagination).
 DocumentTemplates : [NoTemplates, Templates({ continuation : DocumentPageTemplate, first : DocumentFirstPageTemplate })]
@@ -492,7 +492,7 @@ NormalizedRegion : [NoRegion, Region({ backdrop : Backdrop, center : List(Normal
 
 ## One normalized page template: its regions and the gap between each
 ## present region and the flow region.
-NormalizedPageTemplate : { footer : NormalizedRegion, gap : Layout.Unit, header : NormalizedRegion }
+NormalizedPageTemplate : { background : Backdrop, footer : NormalizedRegion, gap : Layout.Unit, header : NormalizedRegion }
 
 ## The normalized templates. A lead region's blocks are normalized into the
 ## block and group arenas as their first `LeadRegion` group (group 0), so
@@ -1887,11 +1887,11 @@ Document :: { associated_files : List(KernelAssociatedFiles.File), authoring : D
 		Templates(_) => True
 	}
 
-	first_page_template : { footer : DocumentRegion, gap : Layout.Unit, header : DocumentRegion, lead : DocumentLeadRegion } -> DocumentFirstPageTemplate
-	first_page_template = |{ footer, gap, header, lead }| DocumentFirstPageTemplate.{ footer, gap, header, lead }
+	first_page_template : { background : Backdrop, footer : DocumentRegion, gap : Layout.Unit, header : DocumentRegion, lead : DocumentLeadRegion } -> DocumentFirstPageTemplate
+	first_page_template = |{ background, footer, gap, header, lead }| DocumentFirstPageTemplate.{ background, footer, gap, header, lead }
 
-	page_template : { footer : DocumentRegion, gap : Layout.Unit, header : DocumentRegion } -> DocumentPageTemplate
-	page_template = |{ footer, gap, header }| DocumentPageTemplate.{ footer, gap, header }
+	page_template : { background : Backdrop, footer : DocumentRegion, gap : Layout.Unit, header : DocumentRegion } -> DocumentPageTemplate
+	page_template = |{ background, footer, gap, header }| DocumentPageTemplate.{ background, footer, gap, header }
 
 	region : { backdrop : Backdrop, center : List(DocumentFurniture), end : List(DocumentFurniture), height : Layout.Unit, inset : Layout.Unit, start : List(DocumentFurniture) } -> DocumentRegion
 	region = |record| DocumentRegion.Region(record)
@@ -2305,8 +2305,8 @@ Document :: { associated_files : List(KernelAssociatedFiles.File), authoring : D
 				}
 				normalized = normalize_authoring(document.authoring, lead.state)
 				templates = Templates({
-					continuation: { footer: normalize_region(continuation.footer), gap: continuation.gap, header: normalize_region(continuation.header) },
-					first: { footer: normalize_region(first.footer), gap: first.gap, header: normalize_region(first.header) },
+					continuation: { background: continuation.background, footer: normalize_region(continuation.footer), gap: continuation.gap, header: normalize_region(continuation.header) },
+					first: { background: first.background, footer: normalize_region(first.footer), gap: first.gap, header: normalize_region(first.header) },
 					lead: lead.height,
 				})
 				finish_reference_chunks({ ..normalized, outline: document.outline, page_labels: document.page_labels, templates })
@@ -3172,7 +3172,7 @@ open_block_group = |state, block, parent, depth, list_depth, position| match blo
 		}
 		templates = match spec.props.page_templates {
 			Inherit => Inherit
-			Templates({ opening, continuation }) => Templates({ opening: { header: normalize_region(opening.header), footer: normalize_region(opening.footer), gap: opening.gap }, continuation: { header: normalize_region(continuation.header), footer: normalize_region(continuation.footer), gap: continuation.gap } })
+			Templates({ opening, continuation }) => Templates({ opening: { background: opening.background, header: normalize_region(opening.header), footer: normalize_region(opening.footer), gap: opening.gap }, continuation: { background: continuation.background, header: normalize_region(continuation.header), footer: normalize_region(continuation.footer), gap: continuation.gap } })
 		}
 		opened = open_group({ ..state, page_scopes: state.page_scopes.append({ group: state.groups.len(), running_label: label, templates }) }, PageScope(index.to_u32_wrap()), parent, depth, position)
 		{ frame: { blocks: spec.contents, depth, group: opened.groups.len(), items: [], list_depth, listing: False, next: 0 }, state: opened }

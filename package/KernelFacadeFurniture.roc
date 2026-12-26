@@ -115,7 +115,7 @@ KernelFacadeFurniture :: [].{
 
 	## One painted drawing: its drawing, artifact kind, page, and the
 	## absolute position of its bottom-left corner.
-	## `behind` marks a region backdrop, which paints before the page's
+	## `behind` marks a page background or region backdrop, which paints before the page's
 	## other content; on each page the backdrops come first.
 	DrawingPaint : { behind : Bool, drawing : U64, kind : Scene.PageArtifactKind, origin : Layout.Point, page : U64 }
 
@@ -235,7 +235,8 @@ TemplateKind : U64
 
 ## `BackdropSlot` is a region's backdrop: full frame width available, on
 ## the region's bottom edge, outside the slots' overlap checks.
-Slot : [BackdropSlot, CenterSlot, EndSlot, StartSlot]
+## `PageSlot` is a template's background, on the page's bottom-left corner.
+Slot : [BackdropSlot, CenterSlot, EndSlot, PageSlot, StartSlot]
 
 ## One present header or footer region: its items (in slot order, each
 ## stack top to bottom), its offset below the body frame top, and height.
@@ -406,7 +407,7 @@ scope_location = |groups, index| {
 build_static_basic : Document.NormalizedAuthoring, Theme, Layout.Size, { first : Str, continuation : Str }, U64 -> Try(KernelFacadeFurniture.Static, KernelFacadeFurniture.Error)
 build_static_basic = |authoring, theme, page_size, paths, max_drawing_group_depth| {
 	templates = match authoring.templates {
-		NoTemplates => { first: { header: NoRegion, footer: NoRegion, gap: Layout.Unit.from_raw(0) }, continuation: { header: NoRegion, footer: NoRegion, gap: Layout.Unit.from_raw(0) }, lead: NoLead }
+		NoTemplates => { first: { background: NoBackdrop, header: NoRegion, footer: NoRegion, gap: Layout.Unit.from_raw(0) }, continuation: { background: NoBackdrop, header: NoRegion, footer: NoRegion, gap: Layout.Unit.from_raw(0) }, lead: NoLead }
 		Templates(value) => value
 	}
 	margins = theme.page_margin
@@ -453,9 +454,13 @@ build_static_basic = |authoring, theme, page_size, paths, max_drawing_group_dept
 	next_footer = region_height(templates.continuation.footer, "${next_path}.footer")?
 	next = template_frame({ footer: next_footer, frame_height, gap: next_gap, header: next_header, lead: 0, line, path: next_path })?
 
-	## Regions in template order; each validates its slots and items.
+	## Regions in template order; each validates its slots and items. A
+	## background comes first, so it paints before the region backdrops.
+	page = { height: page_height, width: page_width }
+	$state = add_background($state, templates.first.background, { page, path: "${first_path}.background", template: 0 })?
 	$state = add_region($state, templates.first.header, { band: Above, kind: Header, path: "${first_path}.header", template: 0, top: 0 }, style)?
 	$state = add_region($state, templates.first.footer, { band: Below, kind: Footer, path: "${first_path}.footer", template: 0, top: frame_height - first_footer }, style)?
+	$state = add_background($state, templates.continuation.background, { page, path: "${next_path}.background", template: 1 })?
 	$state = add_region($state, templates.continuation.header, { band: Above, kind: Header, path: "${next_path}.header", template: 1, top: 0 }, style)?
 	$state = add_region($state, templates.continuation.footer, { band: Below, kind: Footer, path: "${next_path}.footer", template: 1, top: frame_height - next_footer }, style)?
 	lead = if (lead_height == 0) NoLead else Lead({ frame: { height: unit(lead_height), top: unit(first.lead_top) }, leaves: lead_leaves })
@@ -549,6 +554,36 @@ add_region = |state, region, at, style| match region {
 		$state = add_slot($state, end, EndSlot, "${at.path}.end", { band: at.band, height: region_height_value, inset: slot_inset, top: at.top }, style)?
 		region_record = { band: at.band, height: region_height_value, items: Semantics.IndexRange.from_start_and_length({ start: first_item, length: $state.items.len() - first_item }), kind: at.kind, path: at.path, template: at.template, top: at.top }
 		Ok({ ..$state, regions: $state.regions.append(region_record) })
+	}
+}
+
+## A template's background: a region of its own that reserves no space,
+## with one drawing item inside the page (ISO 32000-2:2020, §14.8.2.2,
+## the `Background` artifact type).
+add_background : StaticState, Document.Backdrop, { page : { height : U64, width : U64 }, path : Str, template : TemplateKind } -> Try(StaticState, KernelFacadeFurniture.Error)
+add_background = |state, background, { page, path, template }| match background {
+	NoBackdrop => Ok(state)
+	Backdrop(drawing) => {
+		validated = validate_drawing(drawing, path, state.images.len(), state.max_drawing_group_depth)?
+		{ height, width, .. } = validated.drawing
+		if width > page.width {
+			return Err(RegionOverflow({ available: page.width, path, required: width }))
+		}
+		if height > page.height {
+			return Err(RegionOverflow({ available: page.height, path, required: height }))
+		}
+		var $images = state.images
+		for image in validated.images {
+			$images = $images.append(image)
+		}
+		Ok({
+			drawings: state.drawings.append(validated.drawing),
+			images: $images,
+			items: state.items.append({ content: DrawingContent(state.drawings.len()), height, path, slot: PageSlot, top: 0 }),
+			max_drawing_group_depth: state.max_drawing_group_depth,
+			regions: state.regions.append({ band: Above, height, items: Semantics.IndexRange.from_start_and_length({ start: state.items.len(), length: 1 }), kind: Background, path, template, top: 0 }),
+			texts: state.texts,
+		})
 	}
 }
 
@@ -1174,7 +1209,7 @@ measure_region = |static, store, source_runs, input_sources, pending, cursor, re
 		item_width = match record.content {
 			DrawingContent(drawing) => {
 				value = list_at(static.drawings, drawing).width
-				if value > width {
+				if value > width and record.slot != PageSlot {
 					return Err(RegionOverflow({ available: width, path: record.path, required: value }))
 				}
 				value
@@ -1232,7 +1267,7 @@ measure_region = |static, store, source_runs, input_sources, pending, cursor, re
 	while $offset < $widths.len() {
 		item_width = list_at($widths, $offset)
 		match list_at(static.items, region.items.start() + $offset).slot {
-			BackdropSlot => {}
+			BackdropSlot | PageSlot => {}
 			StartSlot => {
 				$start = U64.max($start, item_width)
 			}
@@ -1319,7 +1354,7 @@ place_region = |static, store, source_runs, input_sources, pending, cursor, regi
 		x = checked_add(
 			frame.left,
 			match record.slot {
-				BackdropSlot => 0
+				BackdropSlot | PageSlot => 0
 				StartSlot => 0
 				CenterSlot => (frame.width - item_width) // 2
 				EndSlot => frame.width - item_width
@@ -1328,8 +1363,11 @@ place_region = |static, store, source_runs, input_sources, pending, cursor, regi
 		top_y = checked_sub(frame.top, record.top)?
 		match record.content {
 			DrawingContent(drawing) => {
-				bottom = checked_sub(top_y, record.height)?
-				$drawing_paints = $drawing_paints.append({ behind: record.slot == BackdropSlot, drawing, kind: region.kind, origin: point(x, bottom), page })
+				origin = match record.slot {
+					PageSlot => point(0, 0)
+					_ => point(x, checked_sub(top_y, record.height)?)
+				}
+				$drawing_paints = $drawing_paints.append({ behind: record.slot == BackdropSlot or record.slot == PageSlot, drawing, kind: region.kind, origin, page })
 			}
 			TextContent(text_index) => {
 				entry = list_at(pending, $cursor)

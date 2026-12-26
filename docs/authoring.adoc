@@ -488,6 +488,22 @@ rule along that edge clears the text's descenders; the backdrop stays put,
 and the stacks and inset must fit the region. The lead
 region's blocks are semantic: a `Div` that comes first in reading order.
 
+A template's `background: Backdrop(drawing)` paints behind the whole page, for
+colored paper, a full-width band or letterhead art. Its origin is the
+bottom-left corner of the page. It paints before the region backdrops and
+takes no space from the body. It can hold what a furniture drawing can hold,
+and is a page artifact of the type `Background`. The templates of a page scope
+have it too.
+
+[source,roc]
+----
+paper = Scene.Drawing.empty.rectangle({ bounds: Layout.rect({ x: 0, y: 0, width: 595, height: 842 }), color: "#F7F4EC" })
+templates = {
+    first: Pdf.first_page_template({ background: Backdrop(paper) }),
+    continuation: Pdf.page_template({ background: Backdrop(paper) }),
+}
+----
+
 `Pdf.page_number` and `Pdf.total_pages` take a number style (`Decimal`,
 `LowerAlpha`, `UpperAlpha`, `LowerRoman`, or `UpperRoman`) and display the
 final page numbers. Header and footer regions have fixed heights, so their
@@ -498,7 +514,7 @@ Page fields are furniture only; in body content they report
 `templates.continuation.header.end[0].inlines[0].inlines[1]`:
 `layout.template_body_space` (regions leave less than one body line),
 `layout.template_region_overflow` (furniture or lead content taller or wider
-than its region, or overlapping slots), `layout.field_overflow` (a resolved
+than its region, a background larger than its page, or overlapping slots), `layout.field_overflow` (a resolved
 field that does not fit, with the first page it fails on),
 `layout.template_region_empty`, `layout.template_body_empty`,
 `layout.furniture_inline`, `layout.furniture_drawing`, and
@@ -1508,7 +1524,7 @@ PDF. It includes a tighter report budget and an exhausted-budget example.
 | explicit line and page breaks, spacers, required and preferred keeps | supported
 | ordinary tables with captions, header rows, column spans, footers, and repeated headers | supported
 | grouped tables with row and column spans, explicit headers, kept groups and opt-in body fragmentation | xref:authoring.adoc#authoring-tables[table guide]
-| page templates: header, footer, and lead regions, furniture text and drawings, page and total-page fields | supported
+| page templates: page background, header, footer, and lead regions, furniture text and drawings, page and total-page fields | supported
 | chapter scopes (`Pdf.page_scope`), opening/continuation templates and running labels | supported
 | a caller-registered face per inline role (style faces) | supported
 | furniture text under an ordered font policy | supported

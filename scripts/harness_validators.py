@@ -15,6 +15,7 @@ from check_contents_entries import validate_contents_entries_pdf
 from check_destination_references import validate_destination_references_pdf
 from check_chapter_templates import validate_chapter_templates_pdf
 from check_path_styles import validate_path_styles_pdf
+from check_page_backgrounds import validate_page_backgrounds_pdf
 from check_vector_diagrams import validate_vector_diagrams_pdf
 from check_fixed_pages import validate_fixed_pages_pdf
 from check_gallery_features import ARTIFACT, tagged
@@ -310,6 +311,7 @@ VALIDATORS: dict[str, Validator] = {
     "drawing_labels": _dimensioned(lambda pdf, dimensions: validate_drawing_labels_pdf(pdf, dimensions.get("labelled_figures")), "exact Figure label Unicode and ownership in drawing order, and panel label as Layout artifact"),
     "drawing_label_faces": _dimensioned(lambda pdf, dimensions: validate_drawing_label_faces_pdf(pdf, dimensions.get("labelled_figures")), "exact Figure label Unicode, ownership and authored face selection"),
     "path_styles": _dimensioned(validate_path_styles_pdf, "authored dash, cap, join and fill-rule operators in figures, decorations, panels and backdrops, with solid strokes after dashed ones"),
+    "page_backgrounds": _dimensioned(validate_page_backgrounds_pdf, "one Background artifact as the first paint of each page, over the whole page, in the color of its template"),
     "link_underlines": _simple(validate_link_underlines_pdf, "every link line quadrilateral has a Layout artifact underline inside its extent, and underlines exist"),
     "unhinted_caller_font": _simple(validate_unhinted_caller_pdf, "caller facade facts plus an embedded subset of exactly the ten required TrueType tables, no hinting table"),
     "fonts": _dimensioned(validate_fonts_pdf, "canonical Type 0 bundles, verified embedded subsets, identity CID maps, ToUnicode facts, exact per-stream /Font dictionaries, and placement-site ownership"),
@@ -392,6 +394,7 @@ PREFLIGHT_CHECKS["inter_latin"] = PreflightCheck("check_inter_latin.py", True)
 PREFLIGHT_CHECKS["columns"] = PreflightCheck("check_columns.py", True)
 PREFLIGHT_CHECKS["fixed_pages"] = PreflightCheck("check_fixed_pages.py", True)
 PREFLIGHT_CHECKS["path_styles"] = PreflightCheck("check_path_styles.py", True)
+PREFLIGHT_CHECKS["page_backgrounds"] = PreflightCheck("check_page_backgrounds.py", True)
 PREFLIGHT_CHECKS["vector_diagrams"] = PreflightCheck("check_vector_diagrams.py", True)
 PREFLIGHT_CHECKS["source_foregrounds"] = PreflightCheck("check_source_foregrounds.py", True)
 # The reference-document self-test reads the reference and gallery

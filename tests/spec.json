@@ -48,6 +48,7 @@
     "fillable_forms",
     "footnotes",
     "vector_diagrams",
+    "page_backgrounds",
     "path_styles",
     "rich_flow",
     "technical_manual",
@@ -78,6 +79,7 @@
     "fillable_forms",
     "footnotes",
     "vector_diagrams",
+    "page_backgrounds",
     "path_styles",
     "rich_flow",
     "technical_manual",
@@ -25688,6 +25690,96 @@
         "pdfa4",
         "structure_semantics",
         "rich_inline"
+      ]
+    },
+    {
+      "name": "page templates backgrounds x2",
+      "scenario_revision": "page-templates-backgrounds-v1",
+      "family": "page_templates",
+      "snapshot": "tests/page_templates/backgrounds_2.pdf",
+      "measurement_boundary": "before_fixture_main",
+      "dimensions": {
+        "pages": 6,
+        "scopes": 2
+      },
+      "work_counters": [
+        "scopes",
+        "pages",
+        "rejections",
+        "output_bytes"
+      ],
+      "expectations": {
+        "arm64mac": {
+          "allocations": 2267,
+          "allocated_bytes": 1184726,
+          "work": {
+            "scopes": 2,
+            "pages": 6,
+            "rejections": 6,
+            "output_bytes": 13981
+          }
+        },
+        "x64musl": {
+          "allocations": 2267,
+          "allocated_bytes": 1184726,
+          "work": {
+            "scopes": 2,
+            "pages": 6,
+            "rejections": 6,
+            "output_bytes": 13981
+          }
+        }
+      },
+      "retention": null,
+      "validators": [
+        "pdfa4",
+        "structure_semantics",
+        "page_backgrounds"
+      ]
+    },
+    {
+      "name": "page templates backgrounds x20",
+      "scenario_revision": "page-templates-backgrounds-v1",
+      "family": "page_templates",
+      "snapshot": "tests/page_templates/backgrounds_20.pdf",
+      "measurement_boundary": "before_fixture_main",
+      "dimensions": {
+        "pages": 42,
+        "scopes": 20
+      },
+      "work_counters": [
+        "scopes",
+        "pages",
+        "rejections",
+        "output_bytes"
+      ],
+      "expectations": {
+        "arm64mac": {
+          "allocations": 6714,
+          "allocated_bytes": 3854167,
+          "work": {
+            "scopes": 20,
+            "pages": 42,
+            "rejections": 6,
+            "output_bytes": 30365
+          }
+        },
+        "x64musl": {
+          "allocations": 6714,
+          "allocated_bytes": 3854167,
+          "work": {
+            "scopes": 20,
+            "pages": 42,
+            "rejections": 6,
+            "output_bytes": 30365
+          }
+        }
+      },
+      "retention": null,
+      "validators": [
+        "pdfa4",
+        "structure_semantics",
+        "page_backgrounds"
       ]
     },
     {

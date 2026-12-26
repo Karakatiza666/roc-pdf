@@ -1,3 +1,4 @@
+import Backgrounds
 import Fixture
 
 ## The page_templates family's typed cases and their dispatch, run by a fixture group app.
@@ -17,6 +18,7 @@ Cases :: [].{
 		Typography({ pages : U64 }),
 		FurnitureGroups({ context : U64 }),
 		PageLabels({ pages : U64 }),
+		Backgrounds({ scopes : U64 }),
 	]
 
 	run : Case -> { bytes : List(U8), work : List(U64) }
@@ -36,10 +38,17 @@ Cases :: [].{
 			Typography({ pages }) => Fixture.typography(pages)
 			FurnitureGroups({ context }) => Fixture.furniture_groups(context)
 			PageLabels({ pages }) => Fixture.page_labels(pages)
+			Backgrounds({ scopes }) => return background_result(Backgrounds.evidence(scopes))
 		}
 		match result {
 			Ok(value) => value
 			Err(_) => crash "CASE_EXECUTION_FAILED: page_templates fixture rejected the typed case"
 		}
 	}
+}
+
+background_result : Try(Backgrounds.Stats, Backgrounds.Error) -> Backgrounds.Stats
+background_result = |result| match result {
+	Ok(value) => value
+	Err(error) => crash "page-background evidence disagrees: ${Str.inspect(error)}"
 }

@@ -41,6 +41,13 @@ link:https://lukewilliamboswell.github.io/roc-pdf/manual/#roc-font-choose-built-
 A record or a `Scene.solid_stroke` value needs no change. A pattern that names
 all fields of a path style now needs `..` at its end.
 
+[#unreleased-page-backgrounds]
+== Page backgrounds
+
+* A page template has the field `background`. It paints a drawing behind the
+  whole page, from the page corner. Use it for colored paper or a full-width
+  band.
+
 [#unreleased-compiler-compatibility]
 == Compiler compatibility
 
