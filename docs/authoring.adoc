@@ -1182,6 +1182,28 @@ Preparation returns `drawing.path_order` at the offending command and segment
 for an invalid sequence. Path coordinates and rectangle dimensions have a
 representation bound of 10^9 pt in either direction before group translation.
 
+A path style takes a line cap, line join, dash pattern and fill rule. These
+fields work in each place that takes a drawing. An omitted field keeps a butt
+cap, a miter join, a solid line and the nonzero rule.
+
+[source,roc]
+----
+dashed = { ..Scene.solid_stroke(ink, 1), cap: RoundCap, dash: AuthorDashed({ lengths: [3, 2] }) }
+
+# The even-odd rule leaves the inner rectangle open.
+ring = Scene.Drawing.empty.path({
+    path: Scene.PathBuilder.start.rectangle(outer).rectangle(inner).finish(),
+    style: { ..Scene.solid_fill(ink), fill_rule: EvenOdd },
+})
+----
+
+`lengths` alternates dashes and gaps, and repeats to the end of the path.
+`phase` is the distance into the pattern at which the path starts. Preparation
+returns `drawing.dash` at the drawing command for an empty list, a negative
+length or phase, or a list without a length above zero. The dash lengths of
+all painted paths count toward `max_paint_items`. Artwork on fixed pages keeps
+to solid rectangles with the nonzero rule.
+
 Set `image_budgets` in `Pdf.Options` to adjust the physical image count,
 encoded and decoded bytes, dimensions, and markers. Exact sharing also has
 separate budgets for fingerprinting and recent byte comparisons. These
@@ -1478,6 +1500,7 @@ PDF. It includes a tighter report budget and an exhausted-budget example.
 | extension blocks (`Pdf.custom_block`, unsplittable) | supported
 | continued callouts (`Pdf.callout`, rich nested contents) | supported; xref:authoring.adoc#authoring-callouts[callout guide]
 | preparation report (`Pdf.prepare_with_report`) | supported
+| dashed strokes, line caps and joins, and the even-odd fill rule in drawings | supported
 | clip, opacity, and soft-mask groups and non-solid paint in flow drawings | unavailable
 | parts, sections, and divisions (`Pdf.part`, `Pdf.section`, `Pdf.division`) | supported
 | rich paragraphs: emphasis, strong, code, quote, inline links, language spans, and expansions | supported

@@ -60,11 +60,23 @@ Scene :: [].{
 	## Explicit fill and stroke paint for an authored path: no fill and no
 	## stroke unless given (a path with neither is rejected when the
 	## document is prepared), so `{ fill: AuthorSolidFill(color) }` is a
-	## filled path.
+	## filled path. `fill_rule` applies to the fill (ISO 32000-2:2020,
+	## §8.5.3.3). `cap`, `join` and `dash` apply to the stroke (§8.4.3).
+	## To dash a stroke: `{ ..Scene.solid_stroke(ink, 1), dash: AuthorDashed({ lengths: [3, 2] }) }`.
 	AuthorPathStyle := {
+		cap : LineCap ?? ButtCap,
+		dash : [AuthorDashed(AuthorDash), AuthorSolidLine] ?? AuthorSolidLine,
 		fill : [AuthorNoFill, AuthorSolidFill(Color.SourceValue)] ?? AuthorNoFill,
+		fill_rule : FillRule ?? Nonzero,
+		join : LineJoin ?? MiterJoin,
 		stroke : [AuthorNoStroke, AuthorSolidStroke({ color : Color.SourceValue, width : Layout.Unit })] ?? AuthorNoStroke,
 	}
+
+	## The lengths of alternating dashes and gaps along a stroke, repeated to
+	## its end, and the distance into that pattern at which the stroke starts
+	## (ISO 32000-2:2020, §8.4.3.6). `lengths` needs at least one value, none
+	## negative and not all zero. `phase` is not negative.
+	AuthorDash := { lengths : List(Layout.Unit), phase : Layout.Unit ?? 0 }
 
 	## Ordered path segments produced by `PathBuilder.finish`.
 	AuthorPath : List(PathSegment)

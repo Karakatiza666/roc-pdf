@@ -30,6 +30,17 @@ required, and an application without it does not compile.
 the application smaller, name only the necessary faces. See
 link:https://lukewilliamboswell.github.io/roc-pdf/manual/#roc-font-choose-built-in-and-caller-fonts[the font guide].
 
+[#unreleased-drawing-styles]
+== Drawing styles
+
+* `Scene.AuthorPathStyle` has the fields `cap`, `join`, `dash` and `fill_rule`.
+  Figures, decorations, panels, backdrops and furniture drawings can have
+  dashed lines, and shapes with holes by the even-odd rule. The defaults
+  keep the previous output.
+
+A record or a `Scene.solid_stroke` value needs no change. A pattern that names
+all fields of a path style now needs `..` at its end.
+
 [#unreleased-compiler-compatibility]
 == Compiler compatibility
 

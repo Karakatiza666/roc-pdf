@@ -1,3 +1,4 @@
+import Color
 import KernelDrawingGroups
 import Layout
 import Scene
@@ -8,7 +9,15 @@ import Scene
 KernelDrawingPath :: [].{
 	Bounds : { max_x : I64, max_y : I64, min_x : I64, min_y : I64 }
 
-	Error : [Empty, NoPaint, Order(U64), RectangleSize(U64), CoordinateRange(U64)]
+	## An authored path's validated fill, and its stroke with the line style.
+	Fill : [Fill({ color : Color.SourceValue, rule : Scene.FillRule }), NoFill]
+
+	## The dash is boxed so that a drawing command keeps its size.
+	Stroke : [NoStroke, Stroke({ cap : Scene.LineCap, color : Color.SourceValue, dash : Dash, join : Scene.LineJoin, width : Layout.Unit })]
+
+	Dash : [Dashed(Box({ lengths : List(Layout.Unit), phase : Layout.Unit })), SolidLine]
+
+	Error : [Dash, Empty, NoPaint, Order(U64), RectangleSize(U64), CoordinateRange(U64)]
 
 	PlacementError : { command : U64, error : Error }
 
@@ -67,6 +76,17 @@ KernelDrawingPath :: [].{
 		if ($paints) Ok($bounds) else Err(NoPaint)
 	}
 
+	## A dash pattern needs a length, none negative and not all zero, and a
+	## phase that is not negative (ISO 32000-2:2020, §8.4.3.6).
+	dash : Scene.AuthorPathStyle -> Try(Dash, Error)
+	dash = |style| match style.dash {
+		AuthorSolidLine => Ok(SolidLine)
+		AuthorDashed({ lengths, phase }) => {
+			valid = lengths.all(|length| length >= 0 and in_range(length.raw())) and lengths.any(|length| length > 0) and phase >= 0 and in_range(phase.raw())
+			if (valid) Ok(Dashed(Box.box({ lengths, phase }))) else Err(Dash)
+		}
+	}
+
 	translate : List(Scene.PathSegment), I64, I64 -> List(Scene.PathSegment)
 	translate = |segments, dx, dy| {
 		if dx == 0 and dy == 0 {
@@ -89,7 +109,7 @@ KernelDrawingPath :: [].{
 		path = "${drawing}.commands[${command.to_str()}]"
 		match error {
 			Order(index) | RectangleSize(index) | CoordinateRange(index) => "${path}.segments[${index.to_str()}]"
-			Empty | NoPaint => path
+			Dash | Empty | NoPaint => path
 		}
 	}
 
@@ -98,6 +118,7 @@ KernelDrawingPath :: [].{
 		Order(_) => "A line, curve, or close needs an open subpath. Start one with move_to; close and rectangle end the open subpath."
 		RectangleSize(_) => "A path rectangle needs positive width and height."
 		CoordinateRange(_) => "A path coordinate or rectangle dimension lies outside the supported range of ±10^9 pt."
+		Dash => "A dash pattern needs at least one length, no negative length or phase, and a length above zero. Leave dash at AuthorSolidLine for a solid stroke."
 		Empty => "A drawing path needs segments."
 		NoPaint => "A drawing path needs a line, curve, or rectangle to paint."
 	}

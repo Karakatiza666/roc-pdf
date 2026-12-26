@@ -523,7 +523,7 @@ FigurePolicy := [ExactFit, ScaleFit(U64)]
 ## own `images`.
 FlowCommand : [
 	FlowImage({ image : U64, placement : Layout.Rect }),
-	FlowPath({ fill : [Fill(Color.SourceValue), NoFill], segments : List(Scene.PathSegment), stroke : [NoStroke, Stroke({ color : Color.SourceValue, width : Layout.Unit })] }),
+	FlowPath({ fill : KernelDrawingPath.Fill, segments : List(Scene.PathSegment), stroke : KernelDrawingPath.Stroke }),
 
 	## A text label, its origin translated into drawing coordinates, with
 	## the face it is set in; boxed so the command union keeps its size.
@@ -934,7 +934,7 @@ validate_fixed_artifacts = |artifacts, size, page, layer, start, limit| {
 		var $command = 0
 		for command in commands {
 			match command {
-				AuthorPath({ path, style: { fill: AuthorSolidFill(_), stroke: AuthorNoStroke } }) => {
+				AuthorPath({ path, style: { dash: AuthorSolidLine, fill: AuthorSolidFill(_), fill_rule: Nonzero, stroke: AuthorNoStroke, .. } }) => {
 					if path.is_empty() {
 						return Err(UnsupportedArtifact({ page, layer, artifact: $artifact, command: $command }))
 					}
@@ -967,7 +967,7 @@ append_fixed_artifacts = |rectangles, artifacts| {
 	for artifact in artifacts {
 		for command in artifact.drawing.commands() {
 			match command {
-				AuthorPath({ path, style: { fill: AuthorSolidFill(color), stroke: AuthorNoStroke } }) => {
+				AuthorPath({ path, style: { fill: AuthorSolidFill(color), stroke: AuthorNoStroke, .. } }) => {
 					for segment in path {
 						match segment {
 							Rectangle(bounds) => {
@@ -3500,7 +3500,11 @@ validate_flow_drawing = |drawing, max_depth| {
 			AuthorPath({ path: segments, style }) => {
 				fill = match style.fill {
 					AuthorNoFill => NoFill
-					AuthorSolidFill(color) => Fill(color)
+					AuthorSolidFill(color) => Fill({ color, rule: style.fill_rule })
+				}
+				dash = match KernelDrawingPath.dash(style) {
+					Ok(value) => value
+					Err(error) => return InvalidDrawingPath({ command: $index, error })
 				}
 				stroke = match style.stroke {
 					AuthorNoStroke => NoStroke
@@ -3508,12 +3512,12 @@ validate_flow_drawing = |drawing, max_depth| {
 						if width <= 0 or !within_bound(width.raw()) {
 							return InvalidDrawing("a stroke needs a positive width")
 						}
-						Stroke({ color, width })
+						Stroke({ cap: style.cap, color, dash, join: style.join, width })
 					}
 				}
 				half = match stroke {
 					NoStroke => 0
-					Stroke({ color: _, width }) => (width.raw() + 1) // 2
+					Stroke({ width, .. }) => (width.raw() + 1) // 2
 				}
 				paints = match (fill, stroke) {
 					(NoFill, NoStroke) => False

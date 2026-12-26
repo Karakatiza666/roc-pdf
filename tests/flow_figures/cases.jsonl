@@ -12,3 +12,5 @@
 {"name":"flow figures anchored pairs x1","schema_version":1,"case":{"AnchoredFigures":{"count":1}}}
 {"name":"flow figures anchored pairs x12","schema_version":1,"case":{"AnchoredFigures":{"count":12}}}
 {"name":"flow figures anchored atomic rejections","schema_version":1,"case":"AnchoredRejections"}
+{"name":"flow figures path styles x2","schema_version":1,"case":{"PathStyles":{"count":2}}}
+{"name":"flow figures path styles x20","schema_version":1,"case":{"PathStyles":{"count":20}}}

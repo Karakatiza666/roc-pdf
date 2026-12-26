@@ -107,7 +107,7 @@ KernelFacadeFurniture :: [].{
 	## `Plan.images`.
 	DrawingCommand : [
 		DrawingImage({ image : U64, placement : Layout.Rect }),
-		DrawingPath({ fill : [Fill(Color.SourceValue), NoFill], segments : List(Scene.PathSegment), stroke : [NoStroke, Stroke({ color : Color.SourceValue, width : Layout.Unit })] }),
+		DrawingPath({ fill : KernelDrawingPath.Fill, segments : List(Scene.PathSegment), stroke : KernelDrawingPath.Stroke }),
 	]
 
 	## One furniture drawing and its extent.
@@ -740,8 +740,9 @@ validate_drawing = |drawing, path, image_base, max_depth| {
 			AuthorPath({ path: authored, style }) => {
 				fill = match style.fill {
 					AuthorNoFill => NoFill
-					AuthorSolidFill(color) => Fill(color)
+					AuthorSolidFill(color) => Fill({ color, rule: style.fill_rule })
 				}
+				dash = KernelDrawingPath.dash(style) ? |error| DrawingPathInvalid({ path, problem: { command: $index, error } })
 				stroke = match style.stroke {
 					AuthorNoStroke => NoStroke
 					AuthorSolidStroke({ color, width }) => {
@@ -751,12 +752,12 @@ validate_drawing = |drawing, path, image_base, max_depth| {
 						if !within_bound(width.raw()) {
 							return Err(DrawingInvalid({ path, reason: "a coordinate lies more than 10^9 pt from the drawing origin" }))
 						}
-						Stroke({ color, width })
+						Stroke({ cap: style.cap, color, dash, join: style.join, width })
 					}
 				}
 				half = match stroke {
 					NoStroke => 0
-					Stroke({ color: _, width }) => (width.raw() + 1) // 2
+					Stroke({ width, .. }) => (width.raw() + 1) // 2
 				}
 				paints = match (fill, stroke) {
 					(NoFill, NoStroke) => False

@@ -1,5 +1,6 @@
 import Fixture
 import Anchors
+import PathStyles
 
 ## The flow_figures family's typed cases and their dispatch, run by a fixture group app.
 Cases :: [].{
@@ -13,6 +14,7 @@ Cases :: [].{
 		BoundDiagnostics({ context : U64 }),
 		AnchoredFigures({ count : U64 }),
 		AnchoredRejections,
+		PathStyles({ count : U64 }),
 	]
 
 	run : Case -> { bytes : List(U8), work : List(U64) }
@@ -27,6 +29,7 @@ Cases :: [].{
 			BoundDiagnostics({ context }) => Fixture.bound_diagnostics(context)
 			AnchoredFigures({ count }) => return anchor_result(Anchors.evidence(count))
 			AnchoredRejections => return anchor_result(Anchors.rejections({}))
+			PathStyles({ count }) => return path_style_result(PathStyles.evidence(count))
 		}
 		match result {
 			Ok(value) => value
@@ -39,4 +42,10 @@ anchor_result : Try(Anchors.Stats, Anchors.Error) -> Anchors.Stats
 anchor_result = |result| match result {
 	Ok(value) => value
 	Err(error) => crash "anchored-figure evidence disagrees: ${Str.inspect(error)}"
+}
+
+path_style_result : Try(PathStyles.Stats, PathStyles.Error) -> PathStyles.Stats
+path_style_result = |result| match result {
+	Ok(value) => value
+	Err(error) => crash "path-style evidence disagrees: ${Str.inspect(error)}"
 }

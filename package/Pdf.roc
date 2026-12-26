@@ -2735,6 +2735,7 @@ drawing_depth_message = |{ attempted, limit, .. }|
 
 drawing_path_feature : KernelDrawingPath.Error -> Str
 drawing_path_feature = |error| match error {
+	Dash => "drawing.dash"
 	Order(_) => "drawing.path_order"
 	Empty | NoPaint | RectangleSize(_) | CoordinateRange(_) => "drawing.path_geometry"
 }
@@ -4218,7 +4219,7 @@ pipeline_limits = |options| {
 			max_groups: paint_items,
 			max_page_group_edges: paint_items,
 			max_pages,
-			scene: KernelScene.Limits.make({ max_commands: paint_items * 2, max_dash_lengths: 0, max_graphics_depth: 2, max_groups: paint_items, max_pages, max_path_segments: paint_items, max_paths: paint_items }),
+			scene: KernelScene.Limits.make({ max_commands: paint_items * 2, max_dash_lengths: paint_items, max_graphics_depth: 2, max_groups: paint_items, max_pages, max_path_segments: paint_items, max_paths: paint_items }),
 		}).with_image_budgets(options.image_budgets),
 		semantics: KernelFacadeSemantics.Limits.make({
 			max_container_depth: budgets.max_container_depth,

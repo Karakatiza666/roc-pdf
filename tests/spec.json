@@ -48,6 +48,7 @@
     "fillable_forms",
     "footnotes",
     "vector_diagrams",
+    "path_styles",
     "rich_flow",
     "technical_manual",
     "destination_references",
@@ -77,6 +78,7 @@
     "fillable_forms",
     "footnotes",
     "vector_diagrams",
+    "path_styles",
     "rich_flow",
     "technical_manual",
     "destination_references",
@@ -26543,6 +26545,51 @@
       ]
     },
     {
+      "name": "flow figures path styles x2",
+      "scenario_revision": "flow-figures-path-styles-v1",
+      "family": "flow_figures",
+      "snapshot": "tests/flow_figures/path_styles_2.pdf",
+      "measurement_boundary": "before_fixture_main",
+      "dimensions": {
+        "pages": 1,
+        "sections": 2
+      },
+      "work_counters": [
+        "sections",
+        "pages",
+        "rejections",
+        "output_bytes"
+      ],
+      "expectations": {
+        "arm64mac": {
+          "allocations": 2084,
+          "allocated_bytes": 913572,
+          "work": {
+            "sections": 2,
+            "pages": 1,
+            "rejections": 16,
+            "output_bytes": 10013
+          }
+        },
+        "x64musl": {
+          "allocations": 2084,
+          "allocated_bytes": 913572,
+          "work": {
+            "sections": 2,
+            "pages": 1,
+            "rejections": 16,
+            "output_bytes": 10013
+          }
+        }
+      },
+      "retention": null,
+      "validators": [
+        "pdfa4",
+        "structure_semantics",
+        "path_styles"
+      ]
+    },
+    {
       "name": "flow figures spaced decorations x10",
       "scenario_revision": "flow-figures-spaced-decorations-v1",
       "family": "flow_figures",
@@ -26597,6 +26644,51 @@
         "pdfa4",
         "structure_semantics",
         "rich_inline"
+      ]
+    },
+    {
+      "name": "flow figures path styles x20",
+      "scenario_revision": "flow-figures-path-styles-v1",
+      "family": "flow_figures",
+      "snapshot": "tests/flow_figures/path_styles_20.pdf",
+      "measurement_boundary": "before_fixture_main",
+      "dimensions": {
+        "pages": 4,
+        "sections": 20
+      },
+      "work_counters": [
+        "sections",
+        "pages",
+        "rejections",
+        "output_bytes"
+      ],
+      "expectations": {
+        "arm64mac": {
+          "allocations": 3568,
+          "allocated_bytes": 1910223,
+          "work": {
+            "sections": 20,
+            "pages": 4,
+            "rejections": 16,
+            "output_bytes": 14387
+          }
+        },
+        "x64musl": {
+          "allocations": 3568,
+          "allocated_bytes": 1910223,
+          "work": {
+            "sections": 20,
+            "pages": 4,
+            "rejections": 16,
+            "output_bytes": 14387
+          }
+        }
+      },
+      "retention": null,
+      "validators": [
+        "pdfa4",
+        "structure_semantics",
+        "path_styles"
       ]
     },
     {

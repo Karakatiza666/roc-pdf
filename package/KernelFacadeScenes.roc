@@ -2,6 +2,7 @@ import Color
 import Document
 import Image
 import KernelColor
+import KernelDrawingPath
 import KernelFacadeFragments
 import KernelFacadeFurniture
 import KernelFacadeImages
@@ -348,6 +349,8 @@ build_arena_with_intent = |prepared, geometry, intent, limits| {
 	path_count = checked_add(checked_add(checked_add(rule_count, furniture_counts.paths)?, flow.paths)?, fixed_count)?
 	var $paths = if (path_count == 0) [] else List.with_capacity(path_count)
 	var $path_segments = if (path_count == 0) [] else List.with_capacity(checked_add(checked_add(checked_add(rule_count, furniture_counts.segments)?, flow.segments)?, fixed_count)?)
+	dash_count = checked_add(furniture_counts.dashes, flow.dashes)?
+	var $dash_lengths = if (dash_count == 0) [] else List.with_capacity(dash_count)
 	var $fixed_cursor = 0
 	var $paint_cursor = 0
 	var $decoration_cursor = 0
@@ -443,7 +446,9 @@ build_arena_with_intent = |prepared, geometry, intent, limits| {
 								for segment in segments {
 									$path_segments = $path_segments.append(segment)
 								}
-								$commands = $commands.append(DrawPath({ path, style: checked_flow_style(fill, stroke, use_srgb) }))
+								dash = dash_pattern(stroke, $dash_lengths.len())
+								$dash_lengths = append_dash($dash_lengths, stroke)
+								$commands = $commands.append(DrawPath({ path, style: checked_flow_style(fill, stroke, dash, use_srgb) }))
 							}
 						}
 					}
@@ -529,7 +534,9 @@ build_arena_with_intent = |prepared, geometry, intent, limits| {
 									for segment in segments {
 										$path_segments = $path_segments.append(segment)
 									}
-									$commands = $commands.append(DrawPath({ path, style: checked_flow_style(fill, stroke, use_srgb) }))
+									dash = dash_pattern(stroke, $dash_lengths.len())
+									$dash_lengths = append_dash($dash_lengths, stroke)
+									$commands = $commands.append(DrawPath({ path, style: checked_flow_style(fill, stroke, dash, use_srgb) }))
 								}
 							}
 						}
@@ -622,7 +629,9 @@ build_arena_with_intent = |prepared, geometry, intent, limits| {
 							for segment in segments {
 								$path_segments = $path_segments.append(segment)
 							}
-							$commands = $commands.append(DrawPath({ path, style: checked_flow_style(fill, stroke, use_srgb) }))
+							dash = dash_pattern(stroke, $dash_lengths.len())
+							$dash_lengths = append_dash($dash_lengths, stroke)
+							$commands = $commands.append(DrawPath({ path, style: checked_flow_style(fill, stroke, dash, use_srgb) }))
 						}
 					}
 				}
@@ -662,7 +671,8 @@ build_arena_with_intent = |prepared, geometry, intent, limits| {
 							for segment in segments {
 								$path_segments = $path_segments.append(segment)
 							}
-							style = furniture_path_style(fill, stroke, use_srgb) ? |_| UnsupportedColor({ run: $placement_cursor })
+							style = furniture_path_style(fill, stroke, dash_pattern(stroke, $dash_lengths.len()), use_srgb) ? |_| UnsupportedColor({ run: $placement_cursor })
+							$dash_lengths = append_dash($dash_lengths, stroke)
 							$commands = $commands.append(DrawPath({ path, style }))
 						}
 					}
@@ -722,7 +732,7 @@ build_arena_with_intent = |prepared, geometry, intent, limits| {
 			images,
 			scenes: {
 				commands: $commands,
-				dash_lengths: [],
+				dash_lengths: $dash_lengths,
 				groups: $groups,
 				page_groups: $page_groups,
 				pages: $pages,
@@ -797,12 +807,12 @@ PaintedDrawing : { commands : List(Document.FlowCommand), image_base : U64 }
 ## images in resource order, and the scene commands, paths, and path
 ## segments they add (a decoration once per placement).
 ## Custom block panels hold paths only, so they add no images.
-FlowFacts : { commands : U64, decorations : List(PaintedDrawing), figures : List(PaintedDrawing), images : List(Image.Source), nonblack : Bool, panels : List(PaintedDrawing), paths : U64, segments : U64 }
+FlowFacts : { commands : U64, dashes : U64, decorations : List(PaintedDrawing), figures : List(PaintedDrawing), images : List(Image.Source), nonblack : Bool, panels : List(PaintedDrawing), paths : U64, segments : U64 }
 
 flow_facts : Document.NormalizedAuthoring, KernelFacadePages.FlowPaints -> Try(FlowFacts, KernelFacadeScenes.Error)
 flow_facts = |authoring, paints| {
 	if authoring.figures.is_empty() and authoring.decorations.is_empty() and authoring.customs.is_empty() {
-		return Ok({ commands: 0, decorations: [], figures: [], images: [], nonblack: False, panels: [], paths: 0, segments: 0 })
+		return Ok({ commands: 0, dashes: 0, decorations: [], figures: [], images: [], nonblack: False, panels: [], paths: 0, segments: 0 })
 	}
 	if paints.figure_scales.len() != authoring.figures.len() {
 		return Err(InvalidPlacement({ placement: 0 }))
@@ -813,6 +823,7 @@ flow_facts = |authoring, paints| {
 	var $commands = 0
 	var $paths = 0
 	var $segments = 0
+	var $dashes = 0
 	var $nonblack = False
 	for figure in authoring.figures {
 		drawing = without_labels(valid_flow_drawing(figure.drawing)?)
@@ -824,6 +835,7 @@ flow_facts = |authoring, paints| {
 		$commands = checked_add($commands, checked_add(counted.commands, 1)?)?
 		$paths = checked_add($paths, counted.paths)?
 		$segments = checked_add($segments, counted.segments)?
+		$dashes = checked_add($dashes, counted.dashes)?
 		$nonblack = $nonblack or counted.nonblack
 	}
 	for decoration in authoring.decorations {
@@ -836,6 +848,7 @@ flow_facts = |authoring, paints| {
 		$commands = checked_add($commands, checked_add(counted.commands, 1)?)?
 		$paths = checked_add($paths, counted.paths)?
 		$segments = checked_add($segments, counted.segments)?
+		$dashes = checked_add($dashes, counted.dashes)?
 		$nonblack = $nonblack or counted.nonblack
 	}
 	var $panels = List.with_capacity(authoring.customs.len())
@@ -849,9 +862,10 @@ flow_facts = |authoring, paints| {
 		$commands = checked_add($commands, if (drawing.commands.is_empty()) 0 else checked_add(counted.commands, 1)?)?
 		$paths = checked_add($paths, counted.paths)?
 		$segments = checked_add($segments, counted.segments)?
+		$dashes = checked_add($dashes, counted.dashes)?
 		$nonblack = $nonblack or counted.nonblack
 	}
-	Ok({ commands: $commands, decorations: $decorations, figures: $figures, images: $images, nonblack: $nonblack, panels: $panels, paths: $paths, segments: $segments })
+	Ok({ commands: $commands, dashes: $dashes, decorations: $decorations, figures: $figures, images: $images, nonblack: $nonblack, panels: $panels, paths: $paths, segments: $segments })
 }
 
 ## The graphic commands for a drawing. Its labels are shaped and placed
@@ -886,10 +900,11 @@ valid_flow_drawing = |drawing| match drawing {
 	DrawingDepthLimit(_) | InvalidDrawing(_) | InvalidDrawingPath(_) | InvalidImageStride(_) => Err(InvalidPlacement({ placement: 0 }))
 }
 
-count_flow : List(Document.FlowCommand) -> Try({ commands : U64, nonblack : Bool, paths : U64, segments : U64 }, KernelFacadeScenes.Error)
+count_flow : List(Document.FlowCommand) -> Try({ commands : U64, dashes : U64, nonblack : Bool, paths : U64, segments : U64 }, KernelFacadeScenes.Error)
 count_flow = |commands| {
 	var $paths = 0
 	var $segments = 0
+	var $dashes = 0
 	var $nonblack = False
 	for command in commands {
 		match command {
@@ -898,19 +913,20 @@ count_flow = |commands| {
 			FlowPath({ fill, segments, stroke }) => {
 				$paths = checked_add($paths, 1)?
 				$segments = checked_add($segments, segments.len())?
+				$dashes = checked_add($dashes, dash_length(stroke))?
 				fill_nonblack = match fill {
 					NoFill => False
-					Fill(color) => nonblack(color)
+					Fill({ color, rule: _ }) => nonblack(color)
 				}
 				stroke_nonblack = match stroke {
 					NoStroke => False
-					Stroke({ color, width: _ }) => nonblack(color)
+					Stroke({ color, .. }) => nonblack(color)
 				}
 				$nonblack = $nonblack or fill_nonblack or stroke_nonblack
 			}
 		}
 	}
-	Ok({ commands: commands.len(), nonblack: $nonblack, paths: $paths, segments: $segments })
+	Ok({ commands: commands.len(), dashes: $dashes, nonblack: $nonblack, paths: $paths, segments: $segments })
 }
 
 ## Every figure and decoration path paint converts in the page's painting
@@ -925,7 +941,7 @@ check_flow_colors = |authoring, use_srgb| {
 					FlowImage(_) => {}
 					FlowText(_) => {}
 					FlowPath({ fill, segments: _, stroke }) => {
-						_ = furniture_path_style(fill, stroke, use_srgb)?
+						_ = furniture_path_style(fill, stroke, SolidLine, use_srgb)?
 					}
 				}
 			}
@@ -945,8 +961,8 @@ check_flow_colors = |authoring, use_srgb| {
 }
 
 ## A flow path's paint after `check_flow_colors` proved it converts.
-checked_flow_style : [Fill(Color.SourceValue), NoFill], [NoStroke, Stroke({ color : Color.SourceValue, width : Layout.Unit })], Bool -> Scene.PathStyle
-checked_flow_style = |fill, stroke, use_srgb| match furniture_path_style(fill, stroke, use_srgb) {
+checked_flow_style : KernelDrawingPath.Fill, KernelDrawingPath.Stroke, Scene.DashPattern, Bool -> Scene.PathStyle
+checked_flow_style = |fill, stroke, dash, use_srgb| match furniture_path_style(fill, stroke, dash, use_srgb) {
 	Ok(style) => style
 	Err(_) => crash "validated flow path paint escaped"
 }
@@ -961,11 +977,12 @@ furniture_facts = |furniture| match furniture {
 
 ## Commands, paths, and path segments of every painted furniture drawing,
 ## and whether any of their colors is not black.
-drawing_counts : FurnitureFacts -> Try({ commands : U64, nonblack : Bool, paths : U64, segments : U64 }, KernelFacadeScenes.Error)
+drawing_counts : FurnitureFacts -> Try({ commands : U64, dashes : U64, nonblack : Bool, paths : U64, segments : U64 }, KernelFacadeScenes.Error)
 drawing_counts = |furniture| {
 	var $commands = 0
 	var $paths = 0
 	var $segments = 0
+	var $dashes = 0
 	var $nonblack = False
 	for paint in furniture.paints {
 		drawing = list_at(furniture.drawings, paint.drawing)
@@ -976,33 +993,63 @@ drawing_counts = |furniture| {
 				DrawingPath({ fill, segments, stroke }) => {
 					$paths = checked_add($paths, 1)?
 					$segments = checked_add($segments, segments.len())?
+					$dashes = checked_add($dashes, dash_length(stroke))?
 					fill_nonblack = match fill {
 						NoFill => False
-						Fill(color) => nonblack(color)
+						Fill({ color, rule: _ }) => nonblack(color)
 					}
 					stroke_nonblack = match stroke {
 						NoStroke => False
-						Stroke({ color, width: _ }) => nonblack(color)
+						Stroke({ color, .. }) => nonblack(color)
 					}
 					$nonblack = $nonblack or fill_nonblack or stroke_nonblack
 				}
 			}
 		}
 	}
-	Ok({ commands: $commands, nonblack: $nonblack, paths: $paths, segments: $segments })
+	Ok({ commands: $commands, dashes: $dashes, nonblack: $nonblack, paths: $paths, segments: $segments })
 }
 
-## A furniture path's fill and stroke in the page's painting space: solid,
-## nonzero fill; butt caps, miter joins, and a miter limit of 10.
-furniture_path_style : [Fill(Color.SourceValue), NoFill], [NoStroke, Stroke({ color : Color.SourceValue, width : Layout.Unit })], Bool -> Try(Scene.PathStyle, [Unsupported])
-furniture_path_style = |fill, stroke, use_srgb| {
+## The number of dash lengths that a stroke adds to the scene store.
+dash_length : KernelDrawingPath.Stroke -> U64
+dash_length = |stroke| match stroke {
+	Stroke({ dash: Dashed(boxed), .. }) => Box.unbox(boxed).lengths.len()
+	_ => 0
+}
+
+## A stroke's dash as a range of the scene store that starts at `start`.
+dash_pattern : KernelDrawingPath.Stroke, U64 -> Scene.DashPattern
+dash_pattern = |stroke, start| match stroke {
+	Stroke({ dash: Dashed(boxed), .. }) => {
+		{ lengths, phase } = Box.unbox(boxed)
+		Dashed({ lengths: Semantics.IndexRange.from_start_and_length({ start, length: lengths.len() }), phase })
+	}
+	_ => SolidLine
+}
+
+append_dash : List(Layout.Unit), KernelDrawingPath.Stroke -> List(Layout.Unit)
+append_dash = |values, stroke| match stroke {
+	Stroke({ dash: Dashed(boxed), .. }) => {
+		var $values = values
+		for length in Box.unbox(boxed).lengths {
+			$values = $values.append(length)
+		}
+		$values
+	}
+	_ => values
+}
+
+## A path's fill and stroke in the page's painting space, with a miter
+## limit of 10.
+furniture_path_style : KernelDrawingPath.Fill, KernelDrawingPath.Stroke, Scene.DashPattern, Bool -> Try(Scene.PathStyle, [Unsupported])
+furniture_path_style = |fill, stroke, dash, use_srgb| {
 	fill_style = match fill {
 		NoFill => NoFill
-		Fill(color) => SolidFill({ color: paint_color(color, use_srgb)?, rule: Nonzero })
+		Fill({ color, rule }) => SolidFill({ color: paint_color(color, use_srgb)?, rule })
 	}
 	stroke_style = match stroke {
 		NoStroke => NoStroke
-		Stroke({ color, width }) => SolidStroke({ cap: ButtCap, color: paint_color(color, use_srgb)?, dash: SolidLine, join: MiterJoin, miter_limit: Layout.Unit.from_raw(10000), width })
+		Stroke({ cap, color, join, width, .. }) => SolidStroke({ cap, color: paint_color(color, use_srgb)?, dash, join, miter_limit: Layout.Unit.from_raw(10000), width })
 	}
 	Ok({ fill: fill_style, stroke: stroke_style })
 }
